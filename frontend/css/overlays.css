@@ -1,0 +1,351 @@
+.wifi-menu-entry {
+  width: 100%;
+  margin-top: 0.6rem;
+  justify-content: center;
+  border-color: rgba(0, 243, 255, 0.45);
+  color: var(--cyan-neon);
+}
+
+.wifi-card {
+  max-width: 520px;
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+}
+
+.wifi-description {
+  margin: 0.55rem 0 0.8rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.wifi-label {
+  display: block;
+  margin: 0.6rem 0 0.3rem;
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.wifi-select {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  color: var(--text-main);
+  font: inherit;
+}
+
+.wifi-room-actions {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.wifi-join-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.wifi-join-row .secondary-cta {
+  margin: 0;
+  min-width: 110px;
+}
+
+.wifi-room-panel {
+  margin-top: 0.9rem;
+  padding: 0.8rem;
+  border: 1px solid rgba(0, 243, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(5, 8, 17, 0.72);
+}
+
+.wifi-room-panel.hidden,
+.wifi-room-actions.hidden {
+  display: none !important;
+}
+
+.wifi-room-status,
+.wifi-room-code-label {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+.wifi-room-code {
+  display: block;
+  margin: 0.2rem 0 0.65rem;
+  color: var(--cyan-neon);
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(0, 243, 255, 0.42);
+}
+
+.wifi-players {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.wifi-player {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 7px;
+  color: var(--text-main);
+  font-size: 0.74rem;
+}
+
+.wifi-player-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.wifi-player-ready {
+  color: var(--text-muted);
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.wifi-player-ready.is-ready {
+  color: var(--lime-neon);
+}
+
+.wifi-error {
+  min-height: 1.2rem;
+  margin: 0.45rem 0;
+  color: #fda4af;
+  font-size: 0.73rem;
+  text-align: center;
+}
+
+.wifi-card > .secondary-cta {
+  margin-top: 0.4rem;
+}
+
+.menu-profile-header {
+  width: 100%;
+  max-width: 640px;
+  flex: 0 0 auto;
+  margin: 0 auto 0.7rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(0, 243, 255, 0.32);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(5, 8, 17, 0.94));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32), 0 0 18px rgba(0, 243, 255, 0.08);
+}
+
+.menu-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0 0 0.55rem 0.1rem;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.menu-profile-heading-accent {
+  color: var(--cyan-neon);
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+}
+
+.players-preview-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0.55rem;
+}
+
+.player-profile-card {
+  min-width: 0;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--profile-color), transparent 62%);
+  border-left: 3px solid var(--profile-color);
+  border-radius: 10px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--profile-color), transparent 93%), rgba(15, 23, 42, 0.82) 48%);
+}
+
+.profile-card-main {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.profile-paddle-icon {
+  width: 7px;
+  height: 30px;
+  justify-self: center;
+  border-radius: 5px;
+  background: var(--profile-color);
+  box-shadow: 0 0 11px var(--profile-color);
+}
+
+.profile-paddle-icon.is-lurk {
+  background: linear-gradient(180deg, #fda4af, #dc143c);
+  box-shadow: 0 0 11px rgba(220, 20, 60, 0.75);
+}
+
+.profile-paddle-icon.is-roger {
+  background: linear-gradient(180deg, #e879f9, #a855f7);
+  box-shadow: 0 0 11px rgba(168, 85, 247, 0.75);
+}
+
+.profile-card-identity {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+  text-align: left;
+}
+
+.profile-player-role {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.profile-name-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.profile-player-name {
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
+  color: var(--text-main);
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-gold {
+  display: grid;
+  min-width: 78px;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.16), rgba(15, 23, 42, 0.86));
+  color: var(--gold-neon);
+  white-space: nowrap;
+}
+
+.profile-gold-label {
+  font-family: var(--font-display);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.78;
+}
+
+.profile-gold-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.profile-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.32rem 0.65rem;
+  margin: 0.5rem 0 0 1.4rem;
+}
+
+.profile-color-value,
+.profile-paddle-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.profile-color-swatch {
+  width: 9px;
+  height: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: var(--profile-color);
+  box-shadow: 0 0 7px var(--profile-color);
+}
+
+.profile-paddle-name {
+  color: var(--cyan-neon);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.profile-achievements {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.18rem;
+}
+
+.profile-achievements .star-slot-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.profile-achievements svg {
+  width: 22px;
+  height: 22px;
+}
+
+.profile-empty-state {
+  padding: 0.8rem;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 9px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .wifi-card {
+    width: calc(100vw - 28px);
+    padding: 0.9rem;
+  }
+
+  .menu-profile-header {
+    padding: 0.55rem;
+  }
+
+  .players-preview-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-card-details {
+    justify-content: flex-start;
+  }
+}

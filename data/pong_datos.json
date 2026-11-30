@@ -1,0 +1,356 @@
+{
+  "settings": {
+    "mode": "2p_coop",
+    "difficulty": "easy",
+    "p1Name": "XERTUS",
+    "p2Name": "MONST",
+    "p1Color": "#00f3ff",
+    "p2Color": "#ff6a00",
+    "p1LurkSkin": true,
+    "p2LurkSkin": true,
+    "p1RogerSkin": false,
+    "p2RogerSkin": false,
+    "muted": false,
+    "volume": 100,
+    "customMatch": {
+      "spectator": true,
+      "leftTeam": [
+        {
+          "type": "lurk",
+          "diff": "hard"
+        }
+      ],
+      "rightTeam": [
+        {
+          "type": "roger",
+          "diff": "easy"
+        }
+      ]
+    }
+  },
+  "statsDB": {
+    "XERTUS": {
+      "name": "XERTUS",
+      "color": "#00f3ff",
+      "lurkStatus": "legit",
+      "lurkUnlocked": true,
+      "lurkSkin": true,
+      "rogerStatus": "legit",
+      "rogerUnlocked": true,
+      "rogerSkin": false,
+      "unlockedNormal": true,
+      "unlockedHard": true,
+      "modes": {
+        "1p": {
+          "easy": {
+            "played": 1,
+            "wins": 1,
+            "losses": 0,
+            "goalsFor": 5,
+            "goalsAgainst": 0,
+            "bestRally": 13
+          },
+          "normal": {
+            "played": 1,
+            "wins": 1,
+            "losses": 0,
+            "goalsFor": 5,
+            "goalsAgainst": 1,
+            "bestRally": 47
+          },
+          "hard": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "impossible": {
+            "played": 24,
+            "wins": 6,
+            "losses": 18,
+            "goalsFor": 6,
+            "goalsAgainst": 56,
+            "bestRally": 55
+          },
+          "roger": {
+            "played": 13,
+            "wins": 11,
+            "losses": 2,
+            "goalsFor": 11,
+            "goalsAgainst": 9,
+            "bestRally": 61
+          }
+        },
+        "2p_coop": {
+          "played": 2,
+          "wins": 2,
+          "losses": 0,
+          "goalsFor": 10,
+          "goalsAgainst": 0,
+          "bestRally": 9
+        },
+        "2p": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "custom": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        }
+      },
+      "gold": 0
+    },
+    "JUGADOR 2": {
+      "name": "JUGADOR 2",
+      "color": "#ff6a00",
+      "lurkStatus": "none",
+      "lurkUnlocked": false,
+      "lurkSkin": false,
+      "rogerStatus": "none",
+      "rogerUnlocked": false,
+      "rogerSkin": false,
+      "unlockedNormal": false,
+      "unlockedHard": false,
+      "modes": {
+        "1p": {
+          "easy": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "normal": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "hard": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "impossible": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "roger": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          }
+        },
+        "2p_coop": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "2p": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "custom": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        }
+      }
+    },
+    "MONST": {
+      "name": "MONST",
+      "color": "#ff6a00",
+      "lurkStatus": "legit",
+      "lurkUnlocked": true,
+      "lurkSkin": true,
+      "rogerStatus": "legit",
+      "rogerUnlocked": true,
+      "rogerSkin": false,
+      "unlockedNormal": true,
+      "unlockedHard": true,
+      "modes": {
+        "1p": {
+          "easy": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "normal": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "hard": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "impossible": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "roger": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          }
+        },
+        "2p_coop": {
+          "played": 2,
+          "wins": 2,
+          "losses": 0,
+          "goalsFor": 10,
+          "goalsAgainst": 0,
+          "bestRally": 9
+        },
+        "2p": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "custom": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        }
+      },
+      "gold": 0
+    },
+    "PADALUSTRO": {
+      "name": "PADALUSTRO",
+      "color": "#00f3ff",
+      "gold": 0,
+      "lurkStatus": "none",
+      "lurkUnlocked": false,
+      "lurkSkin": false,
+      "rogerStatus": "none",
+      "rogerUnlocked": false,
+      "rogerSkin": false,
+      "unlockedNormal": false,
+      "unlockedHard": false,
+      "modes": {
+        "1p": {
+          "easy": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "normal": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "hard": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "impossible": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          },
+          "roger": {
+            "played": 0,
+            "wins": 0,
+            "losses": 0,
+            "goalsFor": 0,
+            "goalsAgainst": 0,
+            "bestRally": 0
+          }
+        },
+        "2p_coop": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "2p": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        },
+        "custom": {
+          "played": 0,
+          "wins": 0,
+          "losses": 0,
+          "goalsFor": 0,
+          "goalsAgainst": 0,
+          "bestRally": 0
+        }
+      }
+    }
+  }
+}

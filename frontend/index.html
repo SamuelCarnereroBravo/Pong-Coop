@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pong Arcade Neón - Edición Completa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/overlays.css" />
+  <link rel="stylesheet" href="./css/debug.css" />
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE CONTROLES -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <span class="brand-title">PONG ARCADE</span>
+      <span id="modeBadge" class="status-pill">2 vs 1 COOP • FÁCIL</span>
+    </div>
+
+    <div class="hud-actions">
+      <!-- Menú Principal -->
+      <button id="btnMenu" class="arcade-btn" type="button" title="Volver al Menú Principal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Menú</span>
+      </button>
+
+      <!-- Pausa -->
+      <button id="btnPause" class="arcade-btn" type="button" title="Pausar o reanudar (Espacio / P / ESC)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <span id="labelPause">Pausa</span>
+      </button>
+
+      <!-- Control de Audio Configurable (Silenciar + Subir/Bajar Volumen) -->
+      <div class="volume-control-group" title="Configurar volumen del juego">
+        <button id="btnAudio" class="arcade-btn" style="border:none; background:transparent; box-shadow:none; padding:0.25rem 0.35rem; min-height:28px;" type="button" title="Silenciar / Activar sonido">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btnVolDown" class="vol-step-btn" type="button" title="Bajar volumen">−</button>
+        <input id="volSlider" class="vol-slider" type="range" min="0" max="150" step="5" value="100" aria-label="Nivel de volumen" />
+        <button id="btnVolUp" class="vol-step-btn" type="button" title="Subir volumen">+</button>
+        <span id="volPctLabel" class="vol-pct">100%</span>
+      </div>
+
+      <!-- Pantalla Completa -->
+      <button id="btnFullscreen" class="arcade-btn" type="button" title="Alternar pantalla completa">
+        <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <svg id="iconFsExit" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"></polyline>
+          <polyline points="20 10 14 10 14 4"></polyline>
+          <line x1="14" y1="10" x2="21" y2="3"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span id="labelFullscreen">Pantalla Completa</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR CENTRAL DE LA MESA DE JUEGO -->
+  <main class="stage-wrapper">
+    <div id="arenaContainer" class="arena-container">
+      <canvas id="gameCanvas" aria-label="Mesa de juego Pong"></canvas>
+
+      <!-- TELEMETRÍA Y CONTROLES DEL MODO DEBUG -->
+      <div id="debugPanel" class="debug-panel hidden">
+        <div class="debug-title">
+          <span>🛠️ TELEMETRÍA DEBUG (STATS PAUSADAS)</span>
+          <span style="font-size:0.65rem; color:var(--text-muted);">Shift+D</span>
+        </div>
+        <div class="debug-row">
+          <span>Velocidad:</span>
+          <span id="dbgSpeed">430 px/s</span>
+        </div>
+        <div class="debug-row">
+          <span>Toques:</span>
+          <span id="dbgHits">0</span>
+        </div>
+        <div class="debug-row">
+          <span>Fase Térmica:</span>
+          <span id="dbgPhase" style="color:var(--cyan-neon);">NORMAL</span>
+        </div>
+        <div class="debug-row">
+          <span>Alturas Pala:</span>
+          <span id="dbgPaddleSize">J1:132px</span>
+        </div>
+        <div class="debug-row">
+          <span>IA Lapsus Concentración:</span>
+          <span id="dbgAILapse" style="color:var(--text-muted);">NO</span>
+        </div>
+        <div class="debug-keys">
+          <key>[+] / [-]</key> Cambiar tamaño pala J1 (+/-15px)<br/>
+          <key>[0]</key> Reset tamaño pala por defecto<br/>
+          <key>[B]</key> Boost +5 toques instantáneos<br/>
+          <key>[R]</key> Reset velocidad inicial
+        </div>
+      </div>
+
+      <!-- NOTIFICACIÓN TOAST -->
+      <div id="toastMsg" class="toast-msg hidden">Aviso</div>
+
+      <!-- OVERLAY 1: MENÚ PRINCIPAL CON TRANSICIONES SUAVES POR MODO -->
+      <section id="menuOverlay" class="overlay">
+        <div id="menuProfileHeader" class="menu-profile-header" aria-label="Perfiles de la partida">
+          <div class="menu-profile-heading">
+            <span>PERFILES DE PARTIDA</span>
+            <span class="menu-profile-heading-accent">PROGRESO ACTIVO</span>
+          </div>
+          <div id="playersPreviewBar" class="players-preview-bar" aria-live="polite"></div>
+        </div>
+
+        <div class="menu-card">
+          <h1 class="hero-logo">PONG</h1>
+          <p class="hero-subtitle">Edición Arcade • Duelo Neón</p>
+
+          <!-- Selector Principal de Modo de Juego -->
+          <div class="config-section">
+            <span class="config-label">Modo de Juego</span>
+            <div class="segmented-grid-4">
+              <button type="button" class="option-btn" data-mode="1p">1 vs IA</button>
+              <button type="button" class="option-btn active" data-mode="2p_coop">2 vs 1 Coop</button>
+              <button type="button" class="option-btn" data-mode="2p">2 Jugadores</button>
+              <button type="button" class="option-btn" data-mode="custom">Personalizado</button>
+            </div>
+          </div>
+
+          <!-- Panel Dinámico 1: Dificultad IA -->
+          <div id="mainDifficultySection" class="config-section smooth-panel-section">
+            <span class="config-label">
+              <span>Dificultad de la IA</span>
+              <span id="diffUnlockHint" style="font-size:0.65rem; color:var(--cyan-neon); text-transform:none;">Gana en Fácil para desbloquear Normal</span>
+            </span>
+            <div id="difficultyGrid" class="segmented-grid-4">
+              <button type="button" class="option-btn active" data-diff="easy">Fácil</button>
+              <button type="button" id="btnDiffNormal" class="option-btn" data-diff="normal">Normal</button>
+              <button type="button" id="btnDiffHard" class="option-btn" data-diff="hard">Difícil</button>
+              <button type="button" id="btnDiffRoger" class="option-btn boss-btn roger-btn" data-diff="roger" title="Boss ROGER: Disponible solo en 1 vs IA">vs ROGER</button>
+              <button type="button" id="btnDiffImpossible" class="option-btn boss-btn" data-diff="impossible" style="display: none;" title="Modo Imposible: Disponible solo en 1 vs IA">vs LURK</button>
+            </div>
+          </div>
+
+          <!-- Panel Dinámico 2: Resumen y acceso al configurador de Modo Personalizado -->
+          <div id="customModePreviewBox" class="config-section smooth-panel-section is-collapsed">
+            <span class="config-label">Configuración del Enfrentamiento</span>
+            <div class="custom-match-banner">
+              <div class="custom-match-info">
+                <span id="customBannerTitle">Enfrentamiento: 2 vs 2</span>
+                <span id="customBannerDetails" class="custom-match-sub">Izquierda: J1 + IA • Derecha: 2 IAs</span>
+              </div>
+              <button id="btnOpenCustomMatch" type="button" class="btn-open-custom">🎛️ Configurar Personajes</button>
+            </div>
+          </div>
+
+          <!-- Aviso especial exclusivo cuando se selecciona el duelo contra un Boss -->
+          <div id="bossScoreRuleBox" class="config-section" style="display: none;">
+            <div id="bossScoreRuleInner" class="custom-score-box" style="margin-top: 0; border-color: #dc143c; justify-content: center; background: rgba(45, 6, 16, 0.78);">
+              <span id="bossScoreRuleText" style="font-size: 0.78rem; font-weight: 700; color: #fda4af; letter-spacing: 0.04em;">
+                👑 DUELO BOSS: Marca 1 punto a LURK • Tienes 3 vidas ❤️❤️❤️
+              </span>
+            </div>
+          </div>
+
+          <!-- Acceso a los perfiles y sus estadísticas -->
+          <div class="config-section">
+            <span class="config-label">Perfil y estadísticas</span>
+            <div class="menu-tools-grid">
+              <button id="btnOpenSettings" type="button" class="tool-btn">
+                ⚙️ Configuración
+              </button>
+              <button id="btnOpenStats" type="button" class="tool-btn">
+                📊 Estadísticas
+              </button>
+            </div>
+          </div>
+
+          <button id="btnStartGame" type="button" class="primary-cta">JUGAR PARTIDA</button>
+          <button id="btnWifiLobby" type="button" class="tool-btn wifi-menu-entry">Multijugador Wi-Fi (Online Local)</button>
+
+          <!-- MODO DEBUG DEL MENÚ (Shift + M) -->
+          <div id="menuDebugBox" class="menu-debug-box hidden">
+            <div class="menu-debug-header">
+              <span>🛠️ MENU DEBUG • DESBLOQUEABLES LURK</span>
+              <span>Shift + M</span>
+            </div>
+            <div class="menu-debug-controls">
+              <div class="menu-debug-row">
+                <span>Perfil objetivo:</span>
+                <select id="menuDebugPlayerSelect" class="menu-debug-select"></select>
+              </div>
+              <div class="menu-debug-row">
+                <span>Estrella en Estadísticas:</span>
+                <div class="menu-debug-pills">
+                  <button type="button" class="dbg-mini-btn" data-dbg-star="none">☆ Vacía</button>
+                  <button type="button" class="dbg-mini-btn" data-dbg-star="debug">☆ Borde Plata</button>
+                  <button type="button" class="dbg-mini-btn" data-dbg-star="legit">⭐ Oro + Plata</button>
+                </div>
+              </div>
+              <div class="menu-debug-row">
+                <span>Decoración Pala y Color LURK:</span>
+                <button type="button" id="btnMenuDebugToggleSkin" class="dbg-mini-btn">⚔️ Desbloqueo: OFF</button>
+              </div>
+              <div class="menu-debug-row">
+                <span>Dificultades IA (Normal / Difícil):</span>
+                <button type="button" id="btnMenuDebugUnlockDiffs" class="dbg-mini-btn">🔓 Desbloquear Perfil</button>
+              </div>
+              <div class="menu-debug-row" style="border-top: 1px solid rgba(168, 85, 247, 0.25); padding-top: 0.45rem;">
+                <span>Estrella ROGER:</span>
+                <div class="menu-debug-pills">
+                  <button type="button" class="dbg-mini-btn" data-dbg-roger-star="none">☆ Vacía</button>
+                  <button type="button" class="dbg-mini-btn" data-dbg-roger-star="debug">☆ Borde Plata</button>
+                  <button type="button" class="dbg-mini-btn" data-dbg-roger-star="legit">⭐ Oro + Plata</button>
+                </div>
+              </div>
+              <div class="menu-debug-row">
+                <span>Skin y Colores ROGER/ROGY:</span>
+                <button type="button" id="btnMenuDebugToggleRoger" class="dbg-mini-btn">👾 Desbloqueo: OFF</button>
+              </div>
+              <div class="menu-debug-row" style="border-top: 1px solid rgba(251, 191, 36, 0.28); padding-top: 0.45rem;">
+                <span>Oro del Perfil (Prueba):</span>
+                <div class="menu-debug-pills">
+                  <button type="button" id="btnMenuDebugAddGold" class="dbg-mini-btn">🪙 +100 Oro</button>
+                  <button type="button" id="btnMenuDebugResetGold" class="dbg-mini-btn">0 Oro</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="controlsSummary" class="controls-summary"></div>
+        </div>
+      </section>
+
+      <!-- OVERLAY DE CONFIGURACIÓN DE JUGADORES -->
+      <section id="settingsOverlay" class="overlay hidden">
+        <div class="menu-card" style="max-width: 580px;">
+          <h2 class="overlay-heading" style="color: var(--cyan-neon); font-size: 1.45rem;">CONFIGURACIÓN</h2>
+          <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.9rem;">
+            Personaliza nombres y colores de los jugadores. Pulsa Guardar y Volver para aplicar.
+          </p>
+
+          <div class="players-custom-grid">
+            <!-- TARJETA JUGADOR 1 -->
+            <div id="cardP1" class="player-card">
+              <div class="player-card-header" style="color:var(--cyan-neon);">
+                <span>JUGADOR 1</span>
+                <span id="roleP1Cfg" style="font-size:0.62rem; color:var(--text-muted);">(ADELANTE)</span>
+              </div>
+              <input type="text" id="nameP1" class="player-name-input" value="JUGADOR 1" maxlength="12" placeholder="Nombre J1" />
+              <div id="swatchesP1" class="color-swatches"></div>
+              <div id="equipRowP1" class="equip-toggle-row" style="display: none; flex-direction: column; gap: 0.35rem;">
+		<button type="button" id="btnEquipRogerP1" class="equip-toggle-btn" style="display: none;">👾 Pala ROGER: OFF</button>
+                <button type="button" id="btnEquipLurkP1" class="equip-toggle-btn">⚔️ Pala LURK: OFF</button>
+              </div>
+            </div>
+
+            <!-- TARJETA JUGADOR 2 -->
+          <div id="cardP2" class="player-card">
+            <div class="player-card-header" style="color:var(--lime-neon);">
+              <span>JUGADOR 2</span>
+              <span id="roleP2" style="font-size:0.62rem; color:var(--text-muted);">(ATRÁS)</span>
+            </div>
+            <input type="text" id="nameP2" class="player-name-input" value="JUGADOR 2" maxlength="12" placeholder="Nombre J2" />
+            <div id="swatchesP2" class="color-swatches"></div>
+            <div id="equipRowP2" class="equip-toggle-row" style="display: none; flex-direction: column; gap: 0.35rem;">
+              <button type="button" id="btnEquipRogerP2" class="equip-toggle-btn" style="display: none;">👾 Pala ROGER: OFF</button>
+              <button type="button" id="btnEquipLurkP2" class="equip-toggle-btn">⚔️ Pala LURK: OFF</button>
+            </div>
+          </div>
+        </div>
+
+          <button id="btnCloseSettings" type="button" class="primary-cta">GUARDAR Y VOLVER</button>
+          <button id="btnCancelSettings" type="button" class="secondary-cta">Cancelar sin guardar</button>
+        </div>
+      </section>
+
+      <!-- OVERLAY DE ESTADÍSTICAS (LISTA IZQUIERDA + DETALLE CENTRAL POR MODO Y SUBMODO) -->
+      <section id="statsOverlay" class="overlay hidden">
+        <div class="menu-card" style="max-width: 720px;">
+          <h2 class="overlay-heading" style="color: var(--lime-neon); font-size: 1.45rem;">ESTADÍSTICAS</h2>
+          <p style="color: var(--text-muted); font-size: 0.78rem;">
+            Selecciona un perfil en la lista para inspeccionar su rendimiento detallado en cada modo.
+          </p>
+
+          <div id="statsMasterDetailContainer"></div>
+
+          <button id="btnCloseStats" type="button" class="secondary-cta">Volver</button>
+        </div>
+
+        <!-- MODAL DE CONFIRMACIÓN DE BORRADO INDIVIDUAL -->
+        <div id="confirmDeleteBackdrop" class="confirm-modal-backdrop hidden">
+          <div class="confirm-modal-box">
+            <h3 style="font-family:var(--font-display); font-size:1rem; color:#f87171; margin-bottom:0.45rem;">
+              ¿ELIMINAR REGISTRO?
+            </h3>
+            <p id="confirmDeleteText" style="font-size:0.82rem; color:var(--text-muted); line-height:1.45;">
+              Esta acción borrará permanentemente las estadísticas seleccionadas.
+            </p>
+            <div class="confirm-actions">
+              <button type="button" id="btnConfirmDeleteNo" class="btn-confirm-cancel">Cancelar</button>
+              <button type="button" id="btnConfirmDeleteYes" class="btn-confirm-danger">Sí, eliminar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERLAY DE CONFIGURACIÓN DEL MODO PERSONALIZADO (HASTA 3 vs 3 Y ESPECTADOR) -->
+      <section id="customMatchOverlay" class="overlay hidden">
+        <div class="menu-card" style="max-width: 700px;">
+          <h2 class="overlay-heading" style="color: var(--lime-neon); font-size: 1.38rem;">MODO PERSONALIZADO</h2>
+          <p style="color: var(--text-muted); font-size: 0.76rem; margin-bottom: 0.65rem;">
+            Configura hasta 3 personajes por equipo, dificultades individuales o activa el modo espectador.
+          </p>
+
+          <div class="custom-top-controls">
+            <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-main);">
+              Participación Humana:
+            </span>
+            <button type="button" id="btnToggleSpectator" class="spectator-toggle-btn">
+              👁️ Modo Espectador (Solo IAs): OFF
+            </button>
+          </div>
+
+          <div class="custom-columns-grid">
+            <!-- EQUIPO IZQUIERDO (1 A 3 PARTICIPANTES) -->
+            <div class="custom-team-panel">
+              <div class="custom-team-header">
+                <span class="custom-team-title" style="color: var(--cyan-neon);">🛡️ EQUIPO IZQUIERDO</span>
+                <div class="count-pills">
+                  <button type="button" class="count-pill-btn" data-lcount="1">1</button>
+                  <button type="button" class="count-pill-btn" data-lcount="2">2</button>
+                  <button type="button" class="count-pill-btn" data-lcount="3">3</button>
+                </div>
+              </div>
+              <div id="customLeftSlotsList" style="display:flex; flex-direction:column; gap:0.42rem;"></div>
+            </div>
+
+            <!-- EQUIPO DERECHO (1 A 3 PARTICIPANTES) -->
+            <div class="custom-team-panel">
+              <div class="custom-team-header">
+                <span class="custom-team-title" style="color: var(--magenta-neon);">⚔️ EQUIPO DERECHO</span>
+                <div class="count-pills">
+                  <button type="button" class="count-pill-btn" data-rcount="1">1</button>
+                  <button type="button" class="count-pill-btn" data-rcount="2">2</button>
+                  <button type="button" class="count-pill-btn" data-rcount="3">3</button>
+                </div>
+              </div>
+              <div id="customRightSlotsList" style="display:flex; flex-direction:column; gap:0.42rem;"></div>
+            </div>
+          </div>
+
+          <button id="btnCloseCustomMatch" type="button" class="primary-cta">APLICAR ENFRENTAMIENTO</button>
+        </div>
+      </section>
+
+
+      <section id="wifiOverlay" class="overlay hidden" aria-labelledby="wifiTitle">
+        <div class="menu-card wifi-card">
+          <h2 id="wifiTitle" class="overlay-heading">MULTIJUGADOR WI-FI</h2>
+          <p class="wifi-description">Conecta dos dispositivos en la misma red local. Comparte el codigo de sala con el otro jugador.</p>
+          <label class="wifi-label" for="wifiMode">Modo</label>
+          <select id="wifiMode" class="wifi-select">
+            <option value="1v1">1 vs 1 Wi-Fi</option>
+            <option value="coop">2 vs 1 Coop Wi-Fi</option>
+          </select>
+          <label class="wifi-label" for="wifiDifficulty">Dificultad de la IA (Coop)</label>
+          <select id="wifiDifficulty" class="wifi-select">
+            <option value="easy">Facil</option><option value="normal">Normal</option><option value="hard">Dificil</option>
+          </select>
+          <label class="wifi-label" for="wifiProfile">Perfil guardado</label>
+          <select id="wifiProfile" class="wifi-select"></select>
+          <div class="wifi-room-actions">
+            <button id="wifiCreateRoom" type="button" class="primary-cta">Crear sala</button>
+            <div class="wifi-join-row"><input id="wifiRoomCode" class="player-name-input" maxlength="6" placeholder="Codigo" aria-label="Codigo de sala"><button id="wifiJoinRoom" type="button" class="secondary-cta">Unirse</button></div>
+          </div>
+          <div id="wifiRoomPanel" class="wifi-room-panel hidden">
+            <p id="wifiRoomStatus" class="wifi-room-status">Esperando al segundo jugador...</p>
+            <p class="wifi-room-code-label">Codigo de sala</p><strong id="wifiRoomCodeDisplay" class="wifi-room-code"></strong>
+            <div id="wifiPlayers" class="wifi-players"></div>
+            <button id="wifiReady" type="button" class="primary-cta">MARCAR COMO LISTO</button>
+          </div>
+          <p id="wifiError" class="wifi-error" role="status"></p>
+          <button id="wifiClose" type="button" class="secondary-cta">Volver</button>
+        </div>
+      </section>
+
+      <!-- OVERLAY 2: PAUSA -->
+      <section id="pauseOverlay" class="overlay hidden">
+        <div class="menu-card" style="max-width: 400px;">
+          <h2 class="overlay-heading" style="color: var(--cyan-neon);">JUEGO EN PAUSA</h2>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem;">
+            Pulsa <strong>Espacio</strong>, <strong>P</strong>, <strong>ESC</strong> o el botón para continuar.
+          </p>
+          <button id="btnResume" type="button" class="primary-cta">CONTINUAR</button>
+          <button id="btnRestartFromPause" type="button" class="secondary-cta">Reiniciar Partida</button>
+          <button id="btnMenuFromPause" type="button" class="secondary-cta">Menú Principal</button>
+        </div>
+      </section>
+
+      <!-- OVERLAY 3: VICTORIA -->
+      <section id="victoryOverlay" class="overlay hidden">
+        <div class="menu-card" style="max-width: 440px;">
+          <p class="hero-subtitle" style="margin-bottom: 0.35rem;">FIN DE LA PARTIDA</p>
+          <h2 id="winnerTitle" class="overlay-heading">¡VICTORIA!</h2>
+          <div id="debugVictoryBanner" class="debug-victory-banner hidden">
+            🛠️ MODO DEBUG USADO • ESTADÍSTICAS NO GUARDADAS
+          </div>
+
+          <div class="final-score-box">
+            <span id="finalScoreP1" class="score-left">5</span>
+            <span style="color: var(--text-muted); font-size: 1.5rem;">-</span>
+            <span id="finalScoreP2" class="score-right">2</span>
+          </div>
+
+          <div class="match-stats">
+            <span>Mejor peloteo: <strong id="statMaxRally">0</strong> toques</span>
+            <span>Velocidad máx: <strong id="statMaxSpeed">1.00x</strong></span>
+          </div>
+
+          <button id="btnPlayAgain" type="button" class="primary-cta">VOLVER A JUGAR</button>
+          <button id="btnStatsFromVictory" type="button" class="secondary-cta">Ver Estadísticas</button>
+          <button id="btnMenuFromVictory" type="button" class="secondary-cta">Cambiar Configuración</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- BARRA INFERIOR DE INSTRUCCIONES -->
+  <footer id="footerHint" class="bottom-bar">
+    Usa el menú para configurar la partida y desafía tus reflejos en la arena.
+  </footer>
+
+  
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

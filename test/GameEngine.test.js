@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import GameEngine from '../backend/GameEngine.js';
+import { clampPaddleY, getPaddleBounce } from '../frontend/js/game/physics.js';
+
+const players = [
+  { name: 'XERTUS', color: '#00f3ff', lurkSkin: true },
+  { name: 'MONST', color: '#ff6a00', rogerSkin: true }
+];
+
+test('builds the original 1v1 court and applies skin and profile values', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'easy', players, onFinish() {} });
+  assert.equal(game.paddles[0].x, 34);
+  assert.equal(game.paddles[1].x, 952);
+  assert.equal(game.paddles[0].height, 118);
+  assert.equal(game.paddles[0].hasLurkSkin, true);
+  assert.equal(game.paddles[1].hasRogerSkin, true);
+  assert.equal(game.ball.x, 500);
+  assert.equal(game.ball.y, 280);
+});
+
+test('coop paddles retain the difficulty height and server-applied movement', () => {
+  const game = new GameEngine({ mode: 'coop', difficulty: 'hard', players, onFinish() {} });
+  assert.deepEqual(game.paddles.slice(0, 2).map((paddle) => paddle.height), [96, 96]);
+  game.setInput(0, { direction: -1, y: null });
+  const initialY = game.paddles[0].y;
+  game.tick(1 / 60);
+  assert.ok(game.paddles[0].y < initialY);
+  assert.equal(game.paddles[2].height, 128);
+});
+
+test('paddle bounce preserves the center-hit launch speed', () => {
+  const bounce = getPaddleBounce(
+    { x: 100, y: 280, speed: 430 },
+    { y: 221, height: 118, team: 'left' }
+  );
+  assert.equal(bounce.vx, 430);
+  assert.equal(bounce.vy, 0);
+});
+
+test('rally speed follows the logarithmic original formula', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'normal', players, onFinish() {} });
+  game.serveDelayTimer = 0;
+  game.ball.x = game.paddles[0].x + game.paddles[0].width + game.ball.radius - 1;
+  game.ball.y = game.paddles[0].y + game.paddles[0].height / 2;
+  game.ball.vx = -430;
+  game.ball.vy = 0;
+  game.tick(1 / 60);
+  assert.equal(game.rallyHits, 1);
+  assert.ok(Math.abs(game.ball.speed - (430 + Math.log1p(1) * 108)) < 1e-10);
+});
+
+test('mouse input and paddle movement stay inside the court', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'normal', players, onFinish() {} });
+  game.setInput(0, { direction: 1, y: 10000 });
+  game.serveDelayTimer = 0;
+  game.tick(1 / 60);
+  assert.equal(game.paddles[0].y, 560 - game.paddles[0].height - 8);
+
+  game.setInput(0, { direction: -1, y: -100 });
+  game.tick(1 / 60);
+  assert.equal(game.paddles[0].y, 8);
+  assert.equal(clampPaddleY(-50, 118), 8);
+});
+
+test('serve delay freezes paddle and ball movement until it expires', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'normal', players, onFinish() {} });
+  game.setInput(0, { direction: 1, y: null });
+  game.serveDelayTimer = 0.02;
+  const initialY = game.paddles[0].y;
+  const initialBall = { x: game.ball.x, y: game.ball.y };
+
+  game.tick(1 / 60);
+
+  assert.equal(game.paddles[0].y, initialY);
+  assert.deepEqual({ x: game.ball.x, y: game.ball.y }, initialBall);
+  assert.ok(game.serveDelayTimer > 0);
+});
+
+test('wall collision reverses the ball and trail stays capped at 14 samples', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'normal', players, onFinish() {} });
+  game.serveDelayTimer = 0;
+  game.ball.x = 500;
+  game.ball.y = 7;
+  game.ball.vx = 0;
+  game.ball.vy = -100;
+
+  game.tick(1 / 60);
+  assert.ok(game.ball.vy > 0);
+  assert.equal(game.events[0].type, 'wall');
+
+  game.ball.y = 280;
+  game.ball.vy = 0;
+  for (let index = 0; index < 20; index += 1) game.tick(1 / 60);
+  assert.equal(game.ball.trail.length, 14);
+});
+
+test('fifth goal finishes once and freezes subsequent ticks', () => {
+  let result;
+  let finishCount = 0;
+  const game = new GameEngine({
+    mode: '1v1',
+    difficulty: 'normal',
+    players,
+    onFinish(value) {
+      result = value;
+      finishCount += 1;
+    }
+  });
+  game.serveDelayTimer = 0;
+  game.leftScore = 4;
+  game.ball.x = 1010;
+  game.ball.vx = 430;
+  game.ball.vy = 0;
+
+  game.tick(1 / 60);
+  const finishedSnapshot = game.snapshot();
+  game.tick(1 / 60);
+
+  assert.equal(result.winner, 'left');
+  assert.equal(result.leftScore, 5);
+  assert.equal(finishCount, 1);
+  assert.deepEqual(game.snapshot(), finishedSnapshot);
+});
+
+test('paddle bounce aims toward the opposite half at its extreme contact points', () => {
+  const leftPaddle = { y: 200, height: 100, team: 'left' };
+  const ball = { speed: 430, y: 200 };
+  const upper = getPaddleBounce(ball, leftPaddle);
+  const lower = getPaddleBounce({ ...ball, y: 300 }, leftPaddle);
+
+  assert.ok(upper.vx > 0);
+  assert.ok(upper.vy < 0);
+  assert.ok(lower.vx > 0);
+  assert.ok(lower.vy > 0);
+  assert.ok(Math.abs(Math.hypot(upper.vx, upper.vy) - 430) < 1e-10);
+  assert.ok(Math.abs(Math.hypot(lower.vx, lower.vy) - 430) < 1e-10);
+});
