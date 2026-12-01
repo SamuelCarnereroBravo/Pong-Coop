@@ -1,6 +1,6 @@
 # Pong-Coop
 
-Pong con modos para jugar en solitario, en local y con otras personas a través de la red local.
+Pong con modos para jugar en solitario, en local y con otras personas a través de la propia red local.
 
 ## Inicio rápido
 

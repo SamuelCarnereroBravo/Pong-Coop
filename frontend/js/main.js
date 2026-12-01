@@ -1,6 +1,6 @@
 import { initializeNetwork } from './network.js';
 import { configureAudio, ensureAudioContext, playTone, playPaddleSound, playWallSound, playScoreSound, playVictoryFanfare, playButtonSound } from './audio.js';
-import { LOGICAL_WIDTH, LOGICAL_HEIGHT, BALL_BASE_SPEED, MAX_BOUNCE_ANGLE, SERVE_DELAY_SECONDS, HUMAN_PADDLE_SPEED, LURK_PADDLE_HEIGHT, LURK_PADDLE_WIDTH, LURK_SHOT_MULTIPLIER, LURK_BOSS_COLOR, ROGER_PADDLE_HEIGHT, ROGER_PADDLE_WIDTH, ROGER_BOSS_COLOR, ROGY_COMPANION_COLOR, ROGY_PADDLE_HEIGHT, ROGY_PADDLE_WIDTH, MAX_ROGERS_PER_TEAM, AI_FIXED_COLOR, HUMAN_PADDLE_SIZES, COLOR_PALETTE, AI_PROFILES, ROGY_SPEED_PROFILES } from '../../shared/game/constants.js';
+import { LOGICAL_WIDTH, LOGICAL_HEIGHT, BALL_BASE_SPEED, MAX_BOUNCE_ANGLE, SERVE_DELAY_SECONDS, HUMAN_PADDLE_SPEED, LURK_PADDLE_HEIGHT, LURK_PADDLE_WIDTH, LURK_SHOT_MULTIPLIER, LURK_BOSS_COLOR, ROGER_PADDLE_HEIGHT, ROGER_PADDLE_WIDTH, ROGER_BOSS_COLOR, ROGY_COMPANION_COLOR, ROGY_PADDLE_HEIGHT, ROGY_PADDLE_WIDTH, MAX_ROGERS_PER_TEAM, AI_FIXED_COLOR, HUMAN_PADDLE_SIZES, COLOR_PALETTE, AI_PROFILES, ROGY_SPEED_PROFILES, ROGER_BOSS_PATTERNS, ROGER_BOSS_PATTERN_DURATION } from '../../shared/game/constants.js';
 import { loadServerData, saveServerData } from './state.js';
 import { normalizeRemoteSnapshot } from './game/renderer.js';
 import { applyMatchStats } from './game/matchStats.js';
@@ -1377,7 +1377,12 @@ if (lurkAvailable) {
           isRoger: Boolean(opts.isRoger),
           hasRogerSkin: Boolean(opts.hasRogerSkin),
           isRogy: Boolean(opts.isRogy),
+          isBossRogy: Boolean(opts.isBossRogy),
           rogyVy: opts.rogyVy || 0,
+          rogyBaseSpeed: opts.rogyBaseSpeed || 0,
+          rogyBaseDirection: opts.rogyBaseDirection || 1,
+          rogyPatternIndex: opts.rogyPatternIndex || 0,
+          rogyPatternElapsed: opts.rogyPatternElapsed || 0,
           rogyMinSpeed: opts.rogyMinSpeed || Math.abs(opts.rogyVy || 160),
           rogyMaxSpeed: opts.rogyMaxSpeed || Math.abs(opts.rogyVy || 320),
           rogyMinY: typeof opts.rogyMinY === 'number' ? opts.rogyMinY : 8,
@@ -1435,15 +1440,16 @@ if (lurkAvailable) {
     }
 
       function spawnRogyBossSquad(side, minX, maxX) {
-        // 5 ROGY distribuidos por el campo de ROGER con rangos de velocidad individuales
+        // ROGY distribuidos por el campo con velocidades base y patrones coordinados
         const count = ROGY_SPEED_PROFILES.length;
         const usableSpan = Math.max(120, (maxX - minX) - ROGY_PADDLE_WIDTH);
         const stepX = usableSpan / (count - 1);
         const minY = 8;
         const maxY = LOGICAL_HEIGHT - 8;
+        const initialPatternIndex = Math.floor(Math.random() * ROGER_BOSS_PATTERNS.length);
 
         ROGY_SPEED_PROFILES.forEach((cfg, i) => {
-          const initialSpeed = cfg.minSpeed + Math.random() * (cfg.maxSpeed - cfg.minSpeed);
+          const initialSpeed = (cfg.minSpeed + cfg.maxSpeed) / 2;
           activePaddles.push(createPaddle({
             id: `${side}_rogy_boss_${i}`,
             team: side,
@@ -1456,7 +1462,12 @@ if (lurkAvailable) {
             color: ROGY_COMPANION_COLOR,
             hasRogerSkin: true,
             isRogy: true,
+            isBossRogy: true,
             rogyVy: initialSpeed * cfg.dir,
+            rogyBaseSpeed: initialSpeed,
+            rogyBaseDirection: cfg.dir,
+            rogyPatternIndex: initialPatternIndex,
+            rogyPatternElapsed: 0,
             rogyMinSpeed: cfg.minSpeed,
             rogyMaxSpeed: cfg.maxSpeed,
             rogyMinY: minY,
@@ -2432,6 +2443,30 @@ if (lurkAvailable) {
           ctx.fillText('❤️'.repeat(livesLeft) + '🖤'.repeat(3 - livesLeft), LOGICAL_WIDTH / 2 + 95, 56);
         } else {
           ctx.fillText(String(matchConfig.rightScore), LOGICAL_WIDTH / 2 + 80, 62);
+        }
+
+        if (matchConfig.isBossMatch && debugMode) {
+          ctx.font = '700 14px Inter, sans-serif';
+          const lurkBoss = activePaddles.find((p) => p.isLurk);
+          const rogerRogy = activePaddles.find((p) => p.isBossRogy);
+          if (lurkBoss) {
+            ctx.fillStyle = lurkBoss.bossThreatActive ? '#fbbf24' : '#fda4af';
+            const phaseLabel = lurkBoss.bossThreatActive
+              ? 'LURK · GOLPE INMINENTE +42%'
+              : `LURK · ${lurkBoss.bossPhase === 'guardia' ? 'GUARDIA' : 'ACECHO'}`;
+            ctx.fillText(phaseLabel, LOGICAL_WIDTH / 2, 101);
+          } else if (rogerRogy) {
+            const phase = ROGER_BOSS_PATTERNS[rogerRogy.rogyPatternIndex];
+            const nextPhase = ROGER_BOSS_PATTERNS[(rogerRogy.rogyPatternIndex + 1) % ROGER_BOSS_PATTERNS.length];
+            const timeToChange = ROGER_BOSS_PATTERN_DURATION - rogerRogy.rogyPatternElapsed;
+            const warning = timeToChange <= 1.5;
+            ctx.fillStyle = warning ? '#fbbf24' : '#e9d5ff';
+            ctx.fillText(
+              warning ? `ROGER PREPARA: ${nextPhase.label}` : `ROGER · ${phase.label}`,
+              LOGICAL_WIDTH / 2,
+              101
+            );
+          }
         }
         ctx.restore();
       }

@@ -17,6 +17,12 @@ export const ROGY_PADDLE_HEIGHT = 81;
 export const ROGY_PADDLE_WIDTH = 14;
 export const MAX_ROGERS_PER_TEAM = 3;
 export const AI_FIXED_COLOR = '#ff007f';
+export const ROGER_BOSS_PATTERN_DURATION = 7;
+export const ROGER_BOSS_PATTERNS = [
+  { label: 'OLEADA', speedMultiplier: 1, directionMultiplier: 1 },
+  { label: 'CONTRACORRIENTE', speedMultiplier: 0.8, directionMultiplier: -1 },
+  { label: 'EMBESTIDA', speedMultiplier: 1.15, directionMultiplier: 1 }
+];
 
 export const HUMAN_PADDLE_SIZES = {
   easy: 132,
