@@ -1,36 +1,23 @@
 # Pong-Coop
 
-El clásico juego de Pong, pero cooperativo para poder jugar con amigos de forma local en dispositivos distintos, con un gran contenido tanto para uno como para dos jugadores.
+Pong con modos para jugar en solitario, en local y con otras personas a través de la red local.
 
-## Mapa del proyecto
+## Inicio rápido
 
-- `frontend/`: página, estilos e interfaz que se ejecutan en el navegador.
-  - `frontend/js/main.js`: punto de entrada y coordinación de la experiencia local.
-  - `frontend/js/game/`: lógica específica del cliente, como IA local, renderizado y estadísticas de partida.
-  - `frontend/js/profiles/`: reglas de perfiles, oro, cosméticos y desbloqueos.
-  - `frontend/js/ui/`: componentes auxiliares de interfaz.
-  - `frontend/js/network.js`: integración de la interfaz con las salas Wi-Fi.
-- `backend/`: servidor HTTP y partidas multijugador.
-  - `backend/server.js`: arranque del servidor, API de datos y Socket.IO.
-  - `backend/RoomManager.js`: ciclo de vida de salas y coordinación de jugadores.
-  - `backend/GameEngine.js`: simulación de las partidas gestionadas por el servidor.
-- `shared/game/`: constantes y reglas físicas compartidas por frontend y backend.
-- `data/pong_datos.json`: configuración y perfiles persistidos por el servidor.
-- `test/`: pruebas automatizadas.
+1. Instala [Node.js](https://nodejs.org/).
+2. En la carpeta del proyecto, ejecuta `npm install`.
+3. Ejecuta `npm start` y abre en el navegador la dirección que muestra el servidor.
 
-## Dónde se encuentran los aspectos del juego
+Para jugar por Wi-Fi, conecta ambos dispositivos a la misma red local y usa el código de sala.
 
-- **Dificultades y parámetros de IA:** `shared/game/constants.js` (`AI_PROFILES`).
-- **Comportamiento de los bots locales:** `frontend/js/game/aiController.js`.
-- **Física común de las palas:** `shared/game/physics.js`.
-- **Reglas de perfiles, oro y desbloqueos:** `frontend/js/profiles/profileRules.js`.
-- **Simulación de partidas Wi-Fi:** `backend/GameEngine.js`.
-- **Creación y cierre de salas:** `backend/RoomManager.js`.
-- **Persistencia del juego:** `backend/server.js` y `data/pong_datos.json`.
+## Guías
 
-El motor local y el de partidas Wi-Fi siguen siendo distintos: el primero se ejecuta en el navegador y el segundo en el servidor. Las reglas compartidas deben vivir en `shared/`; la interfaz y el renderizado deben permanecer en `frontend/`.
+- [Guía para jugadores](docs/guia-jugador.md): modos, controles y progresión.
+- [Debug y pruebas](docs/debug-y-pruebas.md): herramientas de depuración dentro del juego y comandos de verificación.
+- [Arquitectura y mapa del código](docs/arquitectura.md): estructura del proyecto y dónde modificar cada aspecto.
 
-## Comprobaciones
+## Resumen
 
-- `npm test`: ejecuta las pruebas.
-- `npm run build`: comprueba la sintaxis de los módulos del proyecto.
+- **Frontend:** interfaz y partidas locales.
+- **Backend:** servidor, salas Wi-Fi y simulación de las partidas en red.
+- **Shared:** reglas físicas y constantes compartidas por cliente y servidor.

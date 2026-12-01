@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- Se reorganizó la documentación en una portada breve y guías separadas para jugadores, debug/pruebas y arquitectura. Se añadieron instrucciones de inicio, modos y controles, herramientas de depuración y un índice para localizar las reglas del juego.
 - Se reorganizaron las reglas compartidas de física y dificultad en `shared/game/`, y se separaron de `main.js` la IA local y las reglas de perfiles, oro y desbloqueos. Se documentó el mapa de responsabilidades y se añadieron pruebas para los módulos extraídos. Verificación: las 44 pruebas y la comprobación de sintaxis pasaron.
 - Se amplió la mesa de juego en pantallas grandes, conservando su proporción y el ajuste al espacio disponible.
 
