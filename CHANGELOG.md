@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 2026-12-01
+
+- Se amplió la mesa de juego en pantallas grandes, conservando su proporción y el ajuste al espacio disponible.
+
 ## 2026-11-30
 
 - El borde de la estrella por derrotar legítimamente a LURK ahora usa su color carmesí; se mantiene el color de la estrella de ROGER.

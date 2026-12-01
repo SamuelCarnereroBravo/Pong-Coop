@@ -176,6 +176,14 @@ test('single-player browser workflows', {
   try {
     await t.test('menú, modos, teclado, ratón, pausa y vuelta al menú', async () => {
       await withApp(browser, createGameData(), async (page) => {
+        const arenaSize = await page.locator('#arenaContainer').evaluate((arena) => {
+          const { width, height } = arena.getBoundingClientRect();
+          return { width, height };
+        });
+        assert.ok(arenaSize.width >= 1200, 'la mesa debe aprovechar mejor el espacio disponible');
+        assert.ok(Math.abs(arenaSize.width / arenaSize.height - 1000 / 560) < 0.01,
+          'la mesa debe conservar su proporción');
+
         assert.equal(await page.locator('#btnDiffNormal').isDisabled(), true);
         assert.equal(await page.locator('#btnDiffHard').isDisabled(), true);
         assert.equal(await page.locator('#btnDiffImpossible').isVisible(), false);

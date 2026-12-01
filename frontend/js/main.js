@@ -578,7 +578,7 @@ import { applyMatchStats } from './game/matchStats.js';
 
       function resizeCanvas() {
         if (!arenaContainer || !canvas) return;
-        const maxW = Math.min(window.innerWidth - 28, 1040);
+        const maxW = Math.min(window.innerWidth - 28, 1280);
         const maxH = Math.max(300, window.innerHeight - 135);
         const aspect = LOGICAL_WIDTH / LOGICAL_HEIGHT;
 

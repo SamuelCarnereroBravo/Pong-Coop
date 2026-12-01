@@ -1,7 +1,7 @@
 {
   "settings": {
-    "mode": "2p_coop",
-    "difficulty": "easy",
+    "mode": "1p",
+    "difficulty": "roger",
     "p1Name": "XERTUS",
     "p2Name": "MONST",
     "p1Color": "#00f3ff",
