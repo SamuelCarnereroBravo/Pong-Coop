@@ -10,6 +10,10 @@ test('HTTP server serves the frontend and validates isolated data API requests',
     assert.equal(page.status, 200);
     assert.match(await page.text(), /PONG ARCADE/);
 
+    const sharedConstants = await fetch(`${server.baseUrl}/shared/game/constants.js`);
+    assert.equal(sharedConstants.status, 200);
+    assert.match(sharedConstants.headers.get('cache-control'), /no-store/);
+
     const initialData = await fetch(`${server.baseUrl}/api/datos`);
     assert.equal(initialData.status, 200);
     assert.match(initialData.headers.get('cache-control'), /no-store/);

@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  addPlayerGold,
+  ensurePlayerProfile,
+  enforceProfileOwnership,
+  isDifficultyUnlocked
+} from '../frontend/js/profiles/profileRules.js';
+
+test('new profiles receive default progression, balance and mode statistics', () => {
+  const statsDB = {};
+  const profile = ensurePlayerProfile(statsDB, '  player one ', '#39ff14');
+
+  assert.equal(profile.name, 'PLAYER ONE');
+  assert.equal(profile.color, '#39ff14');
+  assert.equal(profile.gold, 0);
+  assert.equal(profile.modes['1p'].easy.played, 0);
+  assert.equal(profile.modes.custom.bestRally, 0);
+});
+
+test('profile normalization repairs legacy values and keeps locked boss cosmetics unavailable', () => {
+  const statsDB = {
+    PLAYER: {
+      name: 'player',
+      color: '#dc143c',
+      gold: 'invalid',
+      lurkStatus: 'none',
+      lurkSkin: true,
+      rogerStatus: 'none',
+      rogerSkin: true,
+      modes: {}
+    }
+  };
+
+  const profile = ensurePlayerProfile(statsDB, 'player');
+
+  assert.equal(profile.gold, 0);
+  assert.equal(profile.color, '#00f3ff');
+  assert.equal(profile.lurkSkin, false);
+  assert.equal(profile.rogerSkin, false);
+  assert.equal(profile.modes['1p'].hard.played, 0);
+  assert.equal(profile.modes['2p_coop'].played, 0);
+});
+
+test('gold updates are clamped and difficulty unlocks follow profile progression', () => {
+  const statsDB = {};
+  const profile = ensurePlayerProfile(statsDB, 'PLAYER');
+  const settings = { mode: '1p', p1Name: 'PLAYER', p2Name: 'OTHER' };
+
+  assert.equal(addPlayerGold(statsDB, 'PLAYER', 12.8), 12);
+  assert.equal(addPlayerGold(statsDB, 'PLAYER', -40), 0);
+  assert.equal(isDifficultyUnlocked(statsDB, 'normal', settings), false);
+
+  profile.unlockedNormal = true;
+  assert.equal(isDifficultyUnlocked(statsDB, 'normal', settings), true);
+});
+
+test('ownership enforcement removes locked skins and restricted colors', () => {
+  const statsDB = {};
+  const settings = {
+    p1Name: 'PLAYER ONE',
+    p2Name: 'PLAYER TWO',
+    p1LurkSkin: true,
+    p1RogerSkin: false,
+    p1Color: '#dc143c',
+    p2LurkSkin: false,
+    p2RogerSkin: false,
+    p2Color: '#39ff14'
+  };
+
+  assert.equal(enforceProfileOwnership(statsDB, settings), true);
+  assert.equal(settings.p1LurkSkin, false);
+  assert.notEqual(settings.p1Color, '#dc143c');
+});

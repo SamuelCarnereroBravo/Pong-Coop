@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getProfileChoices } from '../frontend/js/state.js';
-import { clampPaddleY, getPaddleBounce } from '../frontend/js/game/physics.js';
+import { clampPaddleY, getPaddleBounce } from '../shared/game/physics.js';
 import { normalizeRemoteSnapshot } from '../frontend/js/game/renderer.js';
 
 test('profile choices preserve equipped skins and expose unlock state as booleans', () => {

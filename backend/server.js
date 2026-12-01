@@ -11,6 +11,7 @@ import RoomManager from './RoomManager.js';
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.resolve(currentDir, '..');
 const frontendDir = path.join(projectDir, 'frontend');
+const sharedDir = path.join(projectDir, 'shared');
 const dataFile = process.env.PONG_DATA_FILE || path.join(projectDir, 'data', 'pong_datos.json');
 const port = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
 
@@ -125,6 +126,13 @@ app.use('/api/datos', async (request, response, next) => {
     next(error);
   }
 });
+app.use('/shared', express.static(sharedDir, {
+  etag: false,
+  lastModified: false,
+  setHeaders(response) {
+    response.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  }
+}));
 app.use(express.static(frontendDir, {
   etag: false,
   lastModified: false,

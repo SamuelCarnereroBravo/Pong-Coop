@@ -1,9 +1,22 @@
 import { initializeNetwork } from './network.js';
 import { configureAudio, ensureAudioContext, playTone, playPaddleSound, playWallSound, playScoreSound, playVictoryFanfare, playButtonSound } from './audio.js';
-import { LOGICAL_WIDTH, LOGICAL_HEIGHT, BALL_BASE_SPEED, MAX_BOUNCE_ANGLE, SERVE_DELAY_SECONDS, AI_PADDLE_SPEED, HUMAN_PADDLE_SPEED, LURK_PADDLE_HEIGHT, LURK_PADDLE_WIDTH, LURK_SHOT_MULTIPLIER, LURK_BOSS_COLOR, ROGER_PADDLE_HEIGHT, ROGER_PADDLE_WIDTH, ROGER_BOSS_COLOR, ROGY_COMPANION_COLOR, ROGY_PADDLE_HEIGHT, ROGY_PADDLE_WIDTH, MAX_ROGERS_PER_TEAM, AI_FIXED_COLOR, HUMAN_PADDLE_SIZES, COLOR_PALETTE, AI_PROFILES, ROGY_SPEED_PROFILES } from './game/constants.js';
+import { LOGICAL_WIDTH, LOGICAL_HEIGHT, BALL_BASE_SPEED, MAX_BOUNCE_ANGLE, SERVE_DELAY_SECONDS, HUMAN_PADDLE_SPEED, LURK_PADDLE_HEIGHT, LURK_PADDLE_WIDTH, LURK_SHOT_MULTIPLIER, LURK_BOSS_COLOR, ROGER_PADDLE_HEIGHT, ROGER_PADDLE_WIDTH, ROGER_BOSS_COLOR, ROGY_COMPANION_COLOR, ROGY_PADDLE_HEIGHT, ROGY_PADDLE_WIDTH, MAX_ROGERS_PER_TEAM, AI_FIXED_COLOR, HUMAN_PADDLE_SIZES, COLOR_PALETTE, AI_PROFILES, ROGY_SPEED_PROFILES } from '../../shared/game/constants.js';
 import { loadServerData, saveServerData } from './state.js';
 import { normalizeRemoteSnapshot } from './game/renderer.js';
 import { applyMatchStats } from './game/matchStats.js';
+import { updateAIPaddles, updateRogyPaddles } from './game/aiController.js';
+import {
+  addPlayerGold as addGoldToProfile,
+  canProfileUseColor,
+  createEmptyStatsBucket,
+  ensurePlayerProfile as ensureProfile,
+  enforceProfileOwnership,
+  getDefaultAvailableColor,
+  hasPlayerDefeatedLurk as profileHasDefeatedLurk,
+  hasPlayerDefeatedRoger as profileHasDefeatedRoger,
+  isDifficultyUnlocked as isProfileDifficultyUnlocked,
+  isRestrictedBossColor
+} from './profiles/profileRules.js';
 
 (function () {
       'use strict';
@@ -297,190 +310,26 @@ import { applyMatchStats } from './game/matchStats.js';
       /* ------------------------------------------------------------------------
          3. GESTIÓN DE PERFILES, DESBLOQUEOS Y NOTIFICACIONES
          ------------------------------------------------------------------------ */
-      function createEmptyStatsBucket() {
-        return {
-          played: 0,
-          wins: 0,
-          losses: 0,
-          goalsFor: 0,
-          goalsAgainst: 0,
-          bestRally: 0
-        };
-      }
-
-      function isRestrictedBossColor(hex) {
-        const lower = (hex || '').toLowerCase();
-        return (
-          lower === LURK_BOSS_COLOR.toLowerCase() ||
-          lower === ROGER_BOSS_COLOR.toLowerCase() ||
-          lower === ROGY_COMPANION_COLOR.toLowerCase()
-        );
-      }
-
-      function getDefaultAvailableColor(preferredHex, forbiddenHex) {
-        const forbidden = (forbiddenHex || '').toLowerCase();
-        if (
-          preferredHex &&
-          preferredHex.toLowerCase() !== forbidden &&
-          !isRestrictedBossColor(preferredHex)
-        ) {
-          return preferredHex;
-        }
-        const found = COLOR_PALETTE.find((c) => c.hex.toLowerCase() !== forbidden);
-        return found ? found.hex : COLOR_PALETTE[0].hex;
-      }
-
-      function canProfileUseColor(rec, hex) {
-        const lower = (hex || '').toLowerCase();
-        if (lower === LURK_BOSS_COLOR.toLowerCase()) return Boolean(rec && rec.lurkUnlocked);
-        if (lower === ROGER_BOSS_COLOR.toLowerCase() || lower === ROGY_COMPANION_COLOR.toLowerCase()) {
-          return Boolean(rec && rec.rogerUnlocked);
-        }
-        return true;
-      }
-
       function ensurePlayerProfile(playerName, playerColor) {
-        const cleanName = (playerName || '').trim().toUpperCase() || 'JUGADOR 1';
-        if (!statsDB[cleanName]) {
-          const safeColor = (playerColor && !isRestrictedBossColor(playerColor))
-            ? playerColor
-            : '#00f3ff';
-          statsDB[cleanName] = {
-            name: cleanName,
-            color: safeColor,
-	    gold: 0,
-            lurkStatus: 'none',
-            lurkUnlocked: false,
-            lurkSkin: false,
-            rogerStatus: 'none',
-            rogerUnlocked: false,
-            rogerSkin: false,
-            unlockedNormal: false,
-            unlockedHard: false,
-            modes: {
-              '1p': {
-                easy: createEmptyStatsBucket(),
-                normal: createEmptyStatsBucket(),
-                hard: createEmptyStatsBucket(),
-                impossible: createEmptyStatsBucket(),
-                roger: createEmptyStatsBucket()
-              },
-              '2p_coop': createEmptyStatsBucket(),
-              '2p': createEmptyStatsBucket(),
-              'custom': createEmptyStatsBucket()
-            }
-          };
-        } else {
-          const rec = statsDB[cleanName];
-          rec.name = cleanName;
-          if (typeof rec.gold !== 'number' || Number.isNaN(rec.gold)) rec.gold = 0;
-          if (typeof rec.lurkUnlocked !== 'boolean') rec.lurkUnlocked = (rec.lurkStatus === 'legit');
-          if (!rec.lurkStatus) rec.lurkStatus = rec.lurkUnlocked ? 'legit' : 'none';
-          if (typeof rec.lurkSkin !== 'boolean') rec.lurkSkin = false;
-
-          if (typeof rec.rogerUnlocked !== 'boolean') rec.rogerUnlocked = (rec.rogerStatus === 'legit');
-          if (!rec.rogerStatus) rec.rogerStatus = rec.rogerUnlocked ? 'legit' : 'none';
-          if (typeof rec.rogerSkin !== 'boolean') rec.rogerSkin = false;
-
-          if (typeof rec.unlockedNormal !== 'boolean') rec.unlockedNormal = false;
-          if (typeof rec.unlockedHard !== 'boolean') rec.unlockedHard = false;
-
-          if (!rec.lurkUnlocked) {
-            rec.lurkSkin = false;
-            if ((rec.color || '').toLowerCase() === LURK_BOSS_COLOR.toLowerCase()) {
-              rec.color = '#00f3ff';
-            }
-          }
-
-          if (!rec.rogerUnlocked) {
-            rec.rogerSkin = false;
-            const cLow = (rec.color || '').toLowerCase();
-            if (cLow === ROGER_BOSS_COLOR.toLowerCase() || cLow === ROGY_COMPANION_COLOR.toLowerCase()) {
-              rec.color = '#00f3ff';
-            }
-          }
-
-          if (playerColor && canProfileUseColor(rec, playerColor)) {
-            rec.color = playerColor;
-          }
-
-          if (!rec.modes) rec.modes = {};
-          if (!rec.modes['1p']) rec.modes['1p'] = {};
-          ['easy', 'normal', 'hard', 'impossible', 'roger'].forEach((sub) => {
-            if (!rec.modes['1p'][sub]) rec.modes['1p'][sub] = createEmptyStatsBucket();
-          });
-          ['2p_coop', '2p', 'custom'].forEach((m) => {
-            if (!rec.modes[m]) rec.modes[m] = createEmptyStatsBucket();
-          });
-        }
-        return statsDB[cleanName];
-      }
-      function getPlayerGold(playerName) {
-        const prof = ensurePlayerProfile(playerName);
-        return prof.gold || 0;
+        return ensureProfile(statsDB, playerName, playerColor);
       }
 
       function addPlayerGold(playerName, amount) {
-        const prof = ensurePlayerProfile(playerName);
-        prof.gold = Math.max(0, Math.floor((prof.gold || 0) + amount));
+        const total = addGoldToProfile(statsDB, playerName, amount);
         saveStatsDB();
-        return prof.gold;
+        return total;
       }
 
       function hasPlayerDefeatedLurk(playerName) {
-        const key = (playerName || '').trim().toUpperCase();
-        const rec = statsDB[key];
-        return Boolean(rec && rec.lurkUnlocked);
+        return profileHasDefeatedLurk(statsDB, playerName);
       }
 
       function hasPlayerDefeatedRoger(playerName) {
-        const key = (playerName || '').trim().toUpperCase();
-        const rec = statsDB[key];
-        return Boolean(rec && rec.rogerUnlocked);
+        return profileHasDefeatedRoger(statsDB, playerName);
       }
 
       function enforceLurkOwnership() {
-        let changed = false;
-        const p1CanLurk = hasPlayerDefeatedLurk(settings.p1Name);
-        const p2CanLurk = hasPlayerDefeatedLurk(settings.p2Name);
-        const p1CanRoger = hasPlayerDefeatedRoger(settings.p1Name);
-        const p2CanRoger = hasPlayerDefeatedRoger(settings.p2Name);
-
-        if (!p1CanLurk) {
-          if (settings.p1LurkSkin) { settings.p1LurkSkin = false; changed = true; }
-          if ((settings.p1Color || '').toLowerCase() === LURK_BOSS_COLOR.toLowerCase()) {
-            settings.p1Color = getDefaultAvailableColor('#00f3ff', settings.p2Color);
-            changed = true;
-          }
-        }
-        if (!p1CanRoger) {
-          if (settings.p1RogerSkin) { settings.p1RogerSkin = false; changed = true; }
-          const c1 = (settings.p1Color || '').toLowerCase();
-          if (c1 === ROGER_BOSS_COLOR.toLowerCase() || c1 === ROGY_COMPANION_COLOR.toLowerCase()) {
-            settings.p1Color = getDefaultAvailableColor('#00f3ff', settings.p2Color);
-            changed = true;
-          }
-        }
-
-        if (!p2CanLurk) {
-          if (settings.p2LurkSkin) { settings.p2LurkSkin = false; changed = true; }
-          if ((settings.p2Color || '').toLowerCase() === LURK_BOSS_COLOR.toLowerCase()) {
-            settings.p2Color = getDefaultAvailableColor('#39ff14', settings.p1Color);
-            changed = true;
-          }
-        }
-        if (!p2CanRoger) {
-          if (settings.p2RogerSkin) { settings.p2RogerSkin = false; changed = true; }
-          const c2 = (settings.p2Color || '').toLowerCase();
-          if (c2 === ROGER_BOSS_COLOR.toLowerCase() || c2 === ROGY_COMPANION_COLOR.toLowerCase()) {
-            settings.p2Color = getDefaultAvailableColor('#39ff14', settings.p1Color);
-            changed = true;
-          }
-        }
-
-        if (changed) {
-          saveSettings();
-        }
+        if (enforceProfileOwnership(statsDB, settings)) saveSettings();
       }
 
       function canUseLurkInCustom() {
@@ -492,24 +341,7 @@ import { applyMatchStats } from './game/matchStats.js';
       }
 
       function isDifficultyUnlocked(diff, contextMode = settings.mode) {
-        if (diff === 'easy' || diff === 'roger') return true;
-        if (diff === 'impossible') return hasPlayerDefeatedRoger(settings.p1Name);
-        const p1Rec = statsDB[(settings.p1Name || '').trim().toUpperCase()];
-        const p2Rec = statsDB[(settings.p2Name || '').trim().toUpperCase()];
-
-        if (contextMode === '1p') {
-          if (diff === 'normal') return Boolean(p1Rec && p1Rec.unlockedNormal);
-          if (diff === 'hard') return Boolean(p1Rec && p1Rec.unlockedHard);
-          return true;
-        }
-
-        if (diff === 'normal') {
-          return Boolean((p1Rec && p1Rec.unlockedNormal) || (p2Rec && p2Rec.unlockedNormal));
-        }
-        if (diff === 'hard') {
-          return Boolean((p1Rec && p1Rec.unlockedHard) || (p2Rec && p2Rec.unlockedHard));
-        }
-        return true;
+        return isProfileDifficultyUnlocked(statsDB, diff, settings, contextMode);
       }
 
       function showToast(message) {
@@ -1993,141 +1825,6 @@ if (lurkAvailable) {
         shakeTime = Math.max(shakeTime, duration);
       }
 
-      function predictBallYAtX(targetX, maxBounces) {
-        let simX = ball.x;
-        let simY = ball.y;
-        let simVx = ball.vx;
-        let simVy = ball.vy;
-        let bounces = 0;
-
-        if ((targetX > simX && simVx <= 0) || (targetX < simX && simVx >= 0)) {
-          return LOGICAL_HEIGHT / 2;
-        }
-
-        const timeToReach = (targetX - simX) / simVx;
-        if (timeToReach <= 0 || timeToReach > 4.5) return simY;
-
-        let remainingT = timeToReach;
-        const minY = ball.radius;
-        const maxY = LOGICAL_HEIGHT - ball.radius;
-
-        while (remainingT > 0 && bounces <= maxBounces) {
-          if (simVy === 0) break;
-          const tWall = simVy > 0 ? (maxY - simY) / simVy : (minY - simY) / simVy;
-          if (tWall >= remainingT) {
-            simY += simVy * remainingT;
-            break;
-          } else {
-            simY += simVy * tWall;
-            simVy = -simVy;
-            remainingT -= tWall;
-            bounces++;
-          }
-        }
-        return Math.max(minY, Math.min(maxY, simY));
-      }
-
-      function updateAI(dt) {
-        const aiPaddles = activePaddles.filter((p) => p.control === 'ai');
-        if (aiPaddles.length === 0) return;
-
-        // Coordinación táctica por equipo para evitar que múltiples bots se apilen en el mismo punto
-        ['left', 'right'].forEach((teamSide) => {
-          const teamBots = aiPaddles.filter((p) => p.team === teamSide);
-          if (teamBots.length === 0) return;
-
-          const ballHeadingToTeam = (teamSide === 'right' && ball.vx > 0) || (teamSide === 'left' && ball.vx < 0);
-
-          // Determinar qué bot del equipo está mejor posicionado para interceptar
-          let primaryBotId = teamBots[0].id;
-          if (teamBots.length > 1 && ballHeadingToTeam) {
-            let bestScore = Infinity;
-            teamBots.forEach((bot) => {
-              const predY = predictBallYAtX(bot.x + bot.width / 2, AI_PROFILES[bot.aiDiff].maxPredictedBounces);
-              const distY = Math.abs((bot.y + bot.height / 2) - predY);
-              const distX = Math.abs(bot.x - ball.x) * 0.22;
-              const score = distY + distX;
-              if (score < bestScore) {
-                bestScore = score;
-                primaryBotId = bot.id;
-              }
-            });
-          }
-
-          teamBots.forEach((bot) => {
-            const profile = AI_PROFILES[bot.aiDiff] || AI_PROFILES.normal;
-            bot.aiTimer -= dt;
-
-            if (bot.aiTimer <= 0) {
-              bot.aiTimer = profile.reactionInterval * (0.85 + Math.random() * 0.3);
-
-              const distFromCenter = teamSide === 'right'
-                ? (ball.x - (LOGICAL_WIDTH - profile.trackThresholdX))
-                : (profile.trackThresholdX - ball.x);
-
-              const shouldTrack = ballHeadingToTeam && distFromCenter >= 0;
-
-              if (shouldTrack) {
-                const isPrimary = bot.id === primaryBotId;
-                const coordStrength = teamBots.length > 1 ? profile.coordination : 1;
-
-                if (isPrimary || Math.random() > coordStrength) {
-                  let predictedY = profile.predictBounces
-                    ? predictBallYAtX(bot.x + bot.width / 2, profile.maxPredictedBounces)
-                    : ball.y;
-
-                  const randomErr = (Math.random() * 2 - 1) * profile.errorRange;
-                  const cornerBias = (Math.random() < 0.5 ? -1 : 1) * profile.cornerAimOffset;
-                  bot.aiTargetY = predictedY + randomErr + cornerBias;
-                  bot.aiLapse = false;
-                } else {
-                  // Bot secundario cubre el carril opuesto al delantero/interceptor para cerrar ángulos
-                  const zoneCount = teamBots.length;
-                  const zoneHeight = LOGICAL_HEIGHT / zoneCount;
-                  const laneCenter = zoneHeight * (bot.slotIndex + 0.5);
-                  const counterBallY = ball.y < LOGICAL_HEIGHT / 2 ? LOGICAL_HEIGHT * 0.72 : LOGICAL_HEIGHT * 0.28;
-                  bot.aiTargetY = laneCenter * 0.6 + counterBallY * 0.4;
-                  bot.aiLapse = true;
-                }
-              } else {
-                // Posición de guardia escalonada cuando la pelota va hacia el campo contrario
-                const zoneHeight = LOGICAL_HEIGHT / bot.teamSize;
-                bot.aiTargetY = zoneHeight * (bot.slotIndex + 0.5);
-                bot.aiLapse = false;
-              }
-            }
-
-            const center = bot.y + bot.height / 2;
-            const diffY = bot.aiTargetY - center;
-            const deadzone = 7;
-
-            if (Math.abs(diffY) > deadzone) {
-              const botSpeed = AI_PADDLE_SPEED * (profile.speedMult || 1.0);
-              const moveStep = Math.sign(diffY) * botSpeed * dt;
-              if (Math.abs(moveStep) > Math.abs(diffY)) {
-                bot.y = bot.aiTargetY - bot.height / 2;
-              } else {
-                bot.y += moveStep;
-              }
-            }
-            bot.y = Math.max(8, Math.min(LOGICAL_HEIGHT - bot.height - 8, bot.y));
-          });
-        });
-      }
-      function updateRogyPaddles(dt) {
-        activePaddles.forEach((p) => {
-          if (!p.isRogy) return;
-          p.y += p.rogyVy * dt;
-          if (p.y <= p.rogyMinY) {
-            p.y = p.rogyMinY;
-            p.rogyVy = p.rogyMinSpeed + Math.random() * (p.rogyMaxSpeed - p.rogyMinSpeed);
-          } else if (p.y + p.height >= p.rogyMaxY) {
-            p.y = p.rogyMaxY - p.height;
-            p.rogyVy = -(p.rogyMinSpeed + Math.random() * (p.rogyMaxSpeed - p.rogyMinSpeed));
-          }
-        });
-      }
-
       function updateHumanPaddles(dt) {
         const hasP2 = activePaddles.some((p) => p.control === 'p2');
         const allowMouseControl = countHumanPlayersInMatch() === 1;
@@ -2811,8 +2508,8 @@ if (lurkAvailable) {
 
           if (!networkControlled) {
             updateHumanPaddles(dt);
-            updateRogyPaddles(dt);
-            updateAI(dt);
+            updateRogyPaddles(activePaddles, dt);
+            updateAIPaddles(activePaddles, ball, dt);
             updateBallAndCollisions(dt);
             updateDebugTelemetry();
           }

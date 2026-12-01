@@ -6,8 +6,8 @@ import {
   LOGICAL_WIDTH,
   MAX_BOUNCE_ANGLE,
   SERVE_DELAY_SECONDS
-} from '../frontend/js/game/constants.js';
-import { clampPaddleY, getPaddleBounce } from '../frontend/js/game/physics.js';
+} from '../shared/game/constants.js';
+import { clampPaddleY, getPaddleBounce } from '../shared/game/physics.js';
 
 const HUMAN_MAX_SPEED = 860;
 const HUMAN_ACCEL = 5400;
