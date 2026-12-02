@@ -1,7 +1,7 @@
 {
   "settings": {
     "mode": "1p",
-    "difficulty": "impossible",
+    "difficulty": "easy",
     "p1Name": "XERTUS",
     "p2Name": "MONST",
     "p1Color": "#00f3ff",
@@ -11,27 +11,19 @@
     "p1RogerSkin": false,
     "p2RogerSkin": false,
     "muted": false,
-    "volume": 150,
+    "volume": 100,
     "customMatch": {
       "spectator": true,
       "leftTeam": [
         {
-          "type": "roger",
+          "type": "lurk",
           "diff": "hard"
-        },
-        {
-          "type": "roger",
-          "diff": "easy"
-        },
-        {
-          "type": "roger",
-          "diff": "easy"
         }
       ],
       "rightTeam": [
         {
-          "type": "lurk",
-          "diff": "hard"
+          "type": "roger",
+          "diff": "easy"
         }
       ]
     }

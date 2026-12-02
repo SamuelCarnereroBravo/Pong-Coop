@@ -104,7 +104,6 @@ async function withApp(browser, initialData, callback) {
     await page.addInitScript(() => {
       window.__testPaddleRects = [];
       window.__testHudTexts = [];
-      window.__testBossHudTexts = [];
       const contextPrototype = CanvasRenderingContext2D.prototype;
       const originalRoundRect = contextPrototype.roundRect;
       const originalFillText = contextPrototype.fillText;
@@ -121,9 +120,6 @@ async function withApp(browser, initialData, callback) {
       contextPrototype.fillText = function (text, ...rest) {
         if (typeof text === 'string' && (text.includes('❤️') || text.includes('🖤'))) {
           window.__testHudTexts.push(text);
-        }
-        if (typeof text === 'string' && /^(LURK ·|ROGER ·|ROGER PREPARA:)/.test(text)) {
-          window.__testBossHudTexts.push(text);
         }
         return originalFillText.call(this, text, ...rest);
       };
@@ -395,18 +391,9 @@ test('single-player browser workflows', {
             .map((paddle) => Math.round(paddle.x * 100) / 100));
           return rogyX.size >= 8;
         });
-        assert.equal(await page.evaluate(() => window.__testBossHudTexts.length), 0);
-        await page.keyboard.press('Shift+D');
-        await page.waitForFunction(() => window.__testBossHudTexts.length > 0);
-        await page.keyboard.press('Shift+D');
-        await page.waitForTimeout(100);
-        const rogerDebugHudCount = await page.evaluate(() => window.__testBossHudTexts.length);
-        await page.waitForTimeout(100);
-        assert.equal(await page.evaluate(() => window.__testBossHudTexts.length), rogerDebugHudCount);
         assert.equal(await page.evaluate(() =>
           (window.__testHudTexts || []).some((text) => text === '❤️❤️❤️')), true);
 
-        await page.evaluate(() => { window.__testBossHudTexts.length = 0; });
         await page.locator('#btnMenu').click();
         await page.locator('[data-diff="impossible"]').click();
         assert.equal(await page.locator('#bossScoreRuleBox').isVisible(), true);
@@ -414,14 +401,6 @@ test('single-player browser workflows', {
         await page.locator('#btnStartGame').click();
         await waitForPaddle(page, { color: '#dc143c', x: 948, width: 18, height: 208 });
         assert.match(await page.locator('#footerHint').innerText(), /disparos \+42%/);
-        assert.equal(await page.evaluate(() => window.__testBossHudTexts.length), 0);
-        await page.keyboard.press('Shift+D');
-        await page.waitForFunction(() => window.__testBossHudTexts.some((text) => text.startsWith('LURK ·')));
-        await page.keyboard.press('Shift+D');
-        await page.waitForTimeout(100);
-        const lurkDebugHudCount = await page.evaluate(() => window.__testBossHudTexts.length);
-        await page.waitForTimeout(100);
-        assert.equal(await page.evaluate(() => window.__testBossHudTexts.length), lurkDebugHudCount);
         assert.equal(await page.evaluate(() =>
           (window.__testHudTexts || []).some((text) => text === '❤️❤️❤️')), true);
       });

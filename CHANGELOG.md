@@ -1,10 +1,5 @@
 # Registro de cambios
 
-## 2026-12-02
-
-- Se dieron patrones propios a los jefes sin cambiar el comportamiento de Fácil, Normal ni Difícil. LURK alterna entre acecho y guardia; ROGER elige una fase inicial variable para el movimiento de sus ROGY y cambia de patrón durante la partida. Los movimientos usan velocidades controladas en vez de volver a sortearlas en cada rebote. Verificación: las 47 pruebas y `npm run build` pasaron.
-- Los indicadores de estado de LURK y ROGER ahora solo se muestran al activar el debug con `Shift+D`. Se documentaron sus efectos y se corrigió la alternancia de las zonas de guardia de LURK.
-
 ## 2026-12-01
 
 - Se reorganizó la documentación en una portada breve y guías separadas para jugadores, debug/pruebas y arquitectura. Se añadieron instrucciones de inicio, modos y controles, herramientas de depuración y un índice para localizar las reglas del juego.

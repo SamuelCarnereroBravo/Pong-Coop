@@ -1,11 +1,4 @@
-import {
-  AI_PADDLE_SPEED,
-  AI_PROFILES,
-  LOGICAL_HEIGHT,
-  LOGICAL_WIDTH,
-  ROGER_BOSS_PATTERNS,
-  ROGER_BOSS_PATTERN_DURATION
-} from '../../../shared/game/constants.js';
+import { AI_PADDLE_SPEED, AI_PROFILES, LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../../../shared/game/constants.js';
 
 export function predictBallYAtX(ball, targetX, maxBounces) {
   let simX = ball.x;
@@ -42,32 +35,6 @@ export function predictBallYAtX(ball, targetX, maxBounces) {
   return Math.max(minY, Math.min(maxY, simY));
 }
 
-function updateBossPhase(bot, ball, profile) {
-  const incoming = (bot.team === 'right' && ball.vx > 0) || (bot.team === 'left' && ball.vx < 0);
-
-  if (incoming && !bot.bossWasIncoming) {
-    bot.bossExchangeCount = (bot.bossExchangeCount || 0) + 1;
-    if (bot.aiDiff === 'lurk') {
-      bot.bossPhase = bot.bossExchangeCount % 2 === 1 ? 'acecho' : 'guardia';
-    }
-  }
-  bot.bossWasIncoming = incoming;
-  bot.bossThreatActive = bot.aiDiff === 'lurk' && incoming && bot.x - ball.x <= 300;
-
-  if (!incoming) return LOGICAL_HEIGHT / 2;
-
-  const predictedY = predictBallYAtX(ball, bot.x + bot.width / 2, profile.maxPredictedBounces);
-  if (bot.aiDiff === 'lurk') {
-    if (bot.bossPhase === 'guardia' && bot.x - ball.x > 220) {
-      const guardIndex = Math.floor(bot.bossExchangeCount / 2) - 1;
-      return LOGICAL_HEIGHT * (guardIndex % 2 === 1 ? 0.65 : 0.35);
-    }
-    return predictedY + (bot.bossExchangeCount % 2 === 0 ? 12 : -12);
-  }
-
-  return predictedY + (bot.bossExchangeCount % 2 === 0 ? -10 : 10);
-}
-
 export function updateAIPaddles(activePaddles, ball, dt) {
   const aiPaddles = activePaddles.filter((paddle) => paddle.control === 'ai');
   if (aiPaddles.length === 0) return;
@@ -96,29 +63,17 @@ export function updateAIPaddles(activePaddles, ball, dt) {
 
     teamBots.forEach((bot) => {
       const profile = AI_PROFILES[bot.aiDiff] || AI_PROFILES.normal;
-      const isBossAI = bot.aiDiff === 'lurk' || bot.aiDiff === 'roger';
       bot.aiTimer -= dt;
 
-      let bossTargetY;
-      if (isBossAI) {
-        bossTargetY = updateBossPhase(bot, ball, profile);
-        bot.aiLapse = false;
-      }
-
       if (bot.aiTimer <= 0) {
-        bot.aiTimer = isBossAI
-          ? profile.reactionInterval
-          : profile.reactionInterval * (0.85 + Math.random() * 0.3);
+        bot.aiTimer = profile.reactionInterval * (0.85 + Math.random() * 0.3);
 
         const distFromCenter = teamSide === 'right'
           ? (ball.x - (LOGICAL_WIDTH - profile.trackThresholdX))
           : (profile.trackThresholdX - ball.x);
         const shouldTrack = ballHeadingToTeam && distFromCenter >= 0;
 
-        if (isBossAI) {
-          bot.aiTargetY = bossTargetY;
-          bot.aiLapse = false;
-        } else if (shouldTrack) {
+        if (shouldTrack) {
           const isPrimary = bot.id === primaryBotId;
           const coordinationStrength = teamBots.length > 1 ? profile.coordination : 1;
 
@@ -162,28 +117,6 @@ export function updateAIPaddles(activePaddles, ball, dt) {
 export function updateRogyPaddles(activePaddles, dt) {
   activePaddles.forEach((paddle) => {
     if (!paddle.isRogy) return;
-
-    if (paddle.isBossRogy) {
-      paddle.rogyPatternElapsed += dt;
-      while (paddle.rogyPatternElapsed >= ROGER_BOSS_PATTERN_DURATION) {
-        paddle.rogyPatternElapsed -= ROGER_BOSS_PATTERN_DURATION;
-        paddle.rogyPatternIndex = (paddle.rogyPatternIndex + 1) % ROGER_BOSS_PATTERNS.length;
-      }
-
-      const pattern = ROGER_BOSS_PATTERNS[paddle.rogyPatternIndex];
-      const direction = paddle.rogyBaseDirection * pattern.directionMultiplier;
-      paddle.rogyVy = direction * paddle.rogyBaseSpeed * pattern.speedMultiplier;
-      paddle.y += paddle.rogyVy * dt;
-      if (paddle.y <= paddle.rogyMinY) {
-        paddle.y = paddle.rogyMinY;
-        paddle.rogyBaseDirection = pattern.directionMultiplier;
-      } else if (paddle.y + paddle.height >= paddle.rogyMaxY) {
-        paddle.y = paddle.rogyMaxY - paddle.height;
-        paddle.rogyBaseDirection = -pattern.directionMultiplier;
-      }
-      return;
-    }
-
     paddle.y += paddle.rogyVy * dt;
     if (paddle.y <= paddle.rogyMinY) {
       paddle.y = paddle.rogyMinY;
