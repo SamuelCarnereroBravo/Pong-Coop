@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 2026-12-02
+
+- Se limitó la edad del perfil a 3–120 años con validación antes de guardar, se asignan códigos de amigo únicos desde el juego y ambos jugadores pueden compartir color. El borde de la arena se configura por separado; la selección ahora muestra ROGER antes que LURK, conserva solo el mapa Clásico y la pelota Simple. En partidas Wi‑Fi se aplican los aspectos del anfitrión. Verificación: build correcto y 44 pruebas aprobadas.
+- Se rediseñó Configuración como un espacio amplio con navegación por perfil, color, pala, mapa y pelota, selector lateral de jugador y vista previa en vivo. Los perfiles guardan edad opcional, código de amigo, descripción y avatar; los colores y palas especiales mantienen sus bloqueos, y los temas de arena y colores de pelota/estela se aplican también durante la partida. Verificación: build correcto y 44 pruebas aprobadas.
+
 ## 2026-12-01
 
 - Se reorganizó la documentación en una portada breve y guías separadas para jugadores, debug/pruebas y arquitectura. Se añadieron instrucciones de inicio, modos y controles, herramientas de depuración y un índice para localizar las reglas del juego.

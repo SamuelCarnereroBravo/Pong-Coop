@@ -313,27 +313,65 @@ test('single-player browser workflows', {
     await t.test('perfil bloqueado no equipa exclusivas; guardar y cancelar ajustes', async () => {
       await withApp(browser, createGameData(), async (page, server) => {
         await page.locator('#btnOpenSettings').click();
-        assert.equal(await page.locator('#swatchesP1 .lurk-special-swatch').count(), 0);
+        const previewBounds = await page.locator('#settingsMatchPreview').boundingBox();
+        assert.ok(previewBounds.width >= 300);
+        assert.ok(previewBounds.height >= 180);
+        assert.equal(await page.locator('#profileAge').getAttribute('min'), '3');
+        assert.equal(await page.locator('#profileAge').getAttribute('max'), '120');
+        assert.notEqual(await page.locator('#profileFriendCode').getAttribute('readonly'), null);
+        await page.locator('#profileAge').fill('2');
+        await page.locator('#btnCloseSettings').click();
+        assert.match(await page.locator('#toastMsg').innerText(), /Edad inválida/);
+        assert.equal(await page.locator('#settingsOverlay').isVisible(), true);
+        await page.locator('#profileAge').fill('');
+        await page.locator('[data-settings-tab="color"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#dc143c"]').isDisabled(), true);
         assert.equal(await page.locator('#swatchesP1 [data-hex="#a855f7"]').isDisabled(), true);
-        assert.equal(await page.locator('#btnEquipLurkP1').isVisible(), false);
+        await page.locator('[data-settings-tab="paddle"]').click();
+        assert.equal(await page.locator('[data-paddle="lurk"]').isDisabled(), true);
 
+        await page.locator('[data-settings-tab="profile"]').click();
         await page.locator('#nameP1').fill('veteran');
-        assert.equal(await page.locator('#swatchesP1 .lurk-special-swatch').count(), 1);
+        await page.locator('[data-settings-tab="color"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#dc143c"]').isDisabled(), false);
         assert.equal(await page.locator('#swatchesP1 [data-hex="#a855f7"]').isDisabled(), false);
+        await page.locator('#swatchesP1 [data-hex="#ffe600"]').click();
+        await page.locator('[data-settings-player="2"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#ffe600"]').isDisabled(), false);
+        await page.locator('#swatchesP1 [data-hex="#ffe600"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#ffe600"]').getAttribute('class').then((className) => className.includes('selected')), true);
         await page.locator('#btnCancelSettings').click();
         assert.equal(await page.evaluate(() => window.PongGameApi.getProfiles().settings.p1Name), 'ROOKIE');
 
         await page.locator('#btnOpenSettings').click();
         await page.locator('#nameP1').fill(' veteran ');
-        await page.locator('#btnEquipRogerP1').click();
-        assert.match(await page.locator('#btnEquipRogerP1').innerText(), /ON/);
-        await page.locator('#btnEquipLurkP1').click();
-        assert.match(await page.locator('#btnEquipLurkP1').innerText(), /ON/);
-        assert.match(await page.locator('#btnEquipRogerP1').innerText(), /OFF/);
-
+        await page.locator('[data-settings-tab="paddle"]').click();
+        await page.locator('[data-paddle="roger"]').click();
+        await page.locator('[data-paddle="lurk"]').click();
+        assert.deepEqual(await page.locator('#paddleChoices [data-paddle]').evaluateAll((buttons) =>
+          buttons.map((button) => button.dataset.paddle)), ['classic', 'roger', 'lurk']);
+        await page.locator('[data-settings-tab="profile"]').click();
+        await page.locator('#profileAge').fill('24');
+        assert.match(await page.locator('#profileFriendCode').inputValue(), /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+        await page.locator('#profileDescription').fill('Juego en equipo');
+        await page.locator('[data-settings-tab="color"]').click();
         await page.locator('#swatchesP1 [data-hex="#dc143c"]').click();
-        await page.locator('#nameP2').fill('veteran');
-        assert.equal(await page.locator('#swatchesP2 [data-hex="#dc143c"]').isDisabled(), true);
+        await page.locator('[data-settings-player="2"]').click();
+        await page.locator('[data-settings-tab="profile"]').click();
+        await page.locator('#nameP1').fill('veteran');
+        await page.locator('[data-settings-tab="color"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#dc143c"]').isDisabled(), false);
+        await page.locator('[data-settings-tab="arena"]').click();
+        assert.equal(await page.locator('#arenaChoices [data-arena]').count(), 1);
+        await page.locator('#arenaChoices [data-arena="neon"]').click();
+        await page.locator('#arenaBorderInput').evaluate((input) => {
+          input.value = '#123abc';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.locator('[data-settings-tab="ball"]').click();
+        assert.equal(await page.locator('[data-ball-style]').count(), 1);
+        assert.equal(await page.locator('#ballChoices [data-ball-style="simple"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#ballChoices input[type="color"]').count(), 0);
         await page.locator('#btnCloseSettings').click();
         await page.waitForFunction(async () => {
           const response = await fetch('/api/datos');
@@ -342,14 +380,37 @@ test('single-player browser workflows', {
             data.settings.p2Name === 'VETERAN 2' &&
             data.settings.p1Color === '#dc143c' &&
             data.settings.p1LurkSkin === true &&
-            data.settings.p1RogerSkin === false;
+            data.settings.p1RogerSkin === false &&
+            data.settings.arenaTheme === 'neon' &&
+            data.settings.arenaBorderColor === '#123abc' &&
+            data.settings.ballStyle === 'simple';
         });
 
         const stored = await (await fetch(`${server.baseUrl}/api/datos`)).json();
         assert.equal(stored.settings.p1Name, 'VETERAN');
         assert.equal(stored.settings.p2Name, 'VETERAN 2');
+        assert.equal(stored.settings.arenaTheme, 'neon');
+        assert.equal(stored.settings.arenaBorderColor, '#123abc');
+        assert.equal(stored.settings.ballStyle, 'simple');
         assert.equal(stored.statsDB.VETERAN.lurkSkin, true);
         assert.equal(stored.statsDB.VETERAN.rogerSkin, false);
+        assert.equal(stored.statsDB.VETERAN.age, 24);
+        assert.match(stored.statsDB.VETERAN.friendCode, /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+        assert.match(stored.statsDB['VETERAN 2'].friendCode, /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+        assert.notEqual(stored.statsDB.VETERAN.friendCode, stored.statsDB['VETERAN 2'].friendCode);
+        assert.equal(stored.statsDB.VETERAN.description, 'Juego en equipo');
+
+        await page.locator('#btnOpenSettings').click();
+        await page.locator('[data-settings-tab="color"]').click();
+        await page.locator('#swatchesP1 [data-hex="#39ff14"]').click();
+        await page.locator('[data-settings-player="2"]').click();
+        assert.equal(await page.locator('#swatchesP1 [data-hex="#39ff14"]').isDisabled(), false);
+        await page.locator('#swatchesP1 [data-hex="#39ff14"]').click();
+        await page.locator('#btnCloseSettings').click();
+        await page.waitForFunction(() => {
+          const settings = window.PongGameApi.getProfiles().settings;
+          return settings.p1Color === '#39ff14' && settings.p2Color === '#39ff14';
+        });
       });
     });
 

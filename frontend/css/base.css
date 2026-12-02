@@ -219,10 +219,10 @@
       max-width: 1280px;
       border-radius: 18px;
       padding: 4px;
-      background: linear-gradient(135deg, rgba(0, 243, 255, 0.45), rgba(57, 255, 20, 0.25) 50%, rgba(255, 0, 127, 0.45));
+      background: var(--arena-border-color, linear-gradient(135deg, rgba(0, 243, 255, 0.45), rgba(57, 255, 20, 0.25) 50%, rgba(255, 0, 127, 0.45)));
       box-shadow:
         0 20px 55px rgba(0, 0, 0, 0.65),
-        0 0 35px rgba(0, 243, 255, 0.15);
+        0 0 35px color-mix(in srgb, var(--arena-border-color, #00f3ff), transparent 78%);
       transition: background 0.4s ease, box-shadow 0.4s ease;
     }
 

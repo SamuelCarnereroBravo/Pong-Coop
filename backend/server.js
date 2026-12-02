@@ -14,6 +14,34 @@ const frontendDir = path.join(projectDir, 'frontend');
 const sharedDir = path.join(projectDir, 'shared');
 const dataFile = process.env.PONG_DATA_FILE || path.join(projectDir, 'data', 'pong_datos.json');
 const port = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
+const FRIEND_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const FRIEND_CODE_PATTERN = /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+
+function generateFriendCode(usedCodes) {
+  let code;
+  do {
+    const randomPart = [...randomBytes(8)]
+      .map((byte) => FRIEND_CODE_ALPHABET[byte % FRIEND_CODE_ALPHABET.length])
+      .join('');
+    code = `PONG-${randomPart.slice(0, 4)}-${randomPart.slice(4)}`;
+  } while (usedCodes.has(code));
+  return code;
+}
+
+function normalizeFriendCodes(statsDB) {
+  const usedCodes = new Set();
+  for (const profile of Object.values(statsDB)) {
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) continue;
+    const code = typeof profile.friendCode === 'string' ? profile.friendCode.trim().toUpperCase() : '';
+    if (!profile.friendCodeIssued || !FRIEND_CODE_PATTERN.test(code) || usedCodes.has(code)) {
+      profile.friendCode = generateFriendCode(usedCodes);
+      profile.friendCodeIssued = true;
+    } else {
+      profile.friendCode = code;
+    }
+    usedCodes.add(profile.friendCode);
+  }
+}
 
 function isPrivateIPv4(address) {
   const octets = address.split('.').map(Number);
@@ -117,11 +145,49 @@ app.use('/api/datos', async (request, response, next) => {
         response.status(400).json({ ok: false, error: 'El cuerpo debe contener settings y statsDB.' });
         return;
       }
+      normalizeFriendCodes(request.body.statsDB);
       await dataStore.replace(request.body);
       response.json({ ok: true });
       return;
     }
     response.set('Allow', 'GET, POST').sendStatus(405);
+  } catch (error) {
+    next(error);
+  }
+});
+app.post('/api/friend-code', async (request, response, next) => {
+  try {
+    const profileName = typeof request.body?.profileName === 'string'
+      ? request.body.profileName.trim().toUpperCase().slice(0, 12)
+      : '';
+    if (!profileName) {
+      response.status(400).json({ ok: false, error: 'El perfil es obligatorio.' });
+      return;
+    }
+    let friendCode = '';
+    await dataStore.update((data) => {
+      const profiles = data.statsDB;
+      if (!profiles || !Object.prototype.hasOwnProperty.call(profiles, profileName)) return data;
+      const profile = profiles[profileName];
+      if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return data;
+      const usedCodes = new Set(Object.values(profiles)
+        .filter((other) => other && other !== profile && FRIEND_CODE_PATTERN.test(other.friendCode || ''))
+        .map((other) => other.friendCode));
+      const current = typeof profile.friendCode === 'string' ? profile.friendCode.trim().toUpperCase() : '';
+      if (profile.friendCodeIssued && FRIEND_CODE_PATTERN.test(current) && !usedCodes.has(current)) {
+        friendCode = current;
+      } else {
+        friendCode = generateFriendCode(usedCodes);
+      }
+      profile.friendCode = friendCode;
+      profile.friendCodeIssued = true;
+      return data;
+    });
+    if (!friendCode) {
+      response.status(404).json({ ok: false, error: 'No se encontró el perfil.' });
+      return;
+    }
+    response.json({ ok: true, friendCode });
   } catch (error) {
     next(error);
   }

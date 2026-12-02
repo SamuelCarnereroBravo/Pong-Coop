@@ -50,14 +50,33 @@ test('pairs saved profiles and starts only after both clients are ready', async 
   const first = createSocket('first');
   const second = createSocket('second');
 
-  await manager.createRoom(first, { mode: 'coop', difficulty: 'normal', profileName: 'XERTUS' });
+  await manager.createRoom(first, {
+    mode: 'coop',
+    difficulty: 'normal',
+    profileName: 'XERTUS',
+    visuals: { arenaTheme: 'neon', arenaBorderColor: '#a1b2c3', ballStyle: 'simple' }
+  });
   const code = first.received.find((message) => message.name === 'room-created').payload.code;
-  await manager.joinRoom(second, { code, profileName: 'MONST' });
+  await manager.joinRoom(second, {
+    code,
+    profileName: 'MONST',
+    visuals: { arenaTheme: 'matrix', arenaBorderColor: '#ff0000', ballStyle: 'custom' }
+  });
+  assert.deepEqual(manager.rooms.get(code).visuals, {
+    arenaTheme: 'neon',
+    arenaBorderColor: '#a1b2c3',
+    ballStyle: 'simple'
+  });
   manager.setReady(first, { ready: true });
   assert.equal(roomMessages.some((message) => message.name === 'game-start'), false);
   manager.setReady(second, { ready: true });
   assert.equal(roomMessages.some((message) => message.name === 'game-start'), true);
   assert.equal(manager.rooms.get(code).engine.paddles[0].hasLurkSkin, true);
+  assert.deepEqual(roomMessages.find((message) => message.name === 'game-start').payload.visuals, {
+    arenaTheme: 'neon',
+    arenaBorderColor: '#a1b2c3',
+    ballStyle: 'simple'
+  });
   manager.leaveRoom(first, 'test cleanup');
 });
 

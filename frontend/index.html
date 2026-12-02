@@ -253,44 +253,135 @@
 
       <!-- OVERLAY DE CONFIGURACIÓN DE JUGADORES -->
       <section id="settingsOverlay" class="overlay hidden">
-        <div class="menu-card" style="max-width: 580px;">
-          <h2 class="overlay-heading" style="color: var(--cyan-neon); font-size: 1.45rem;">CONFIGURACIÓN</h2>
-          <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.9rem;">
-            Personaliza nombres y colores de los jugadores. Pulsa Guardar y Volver para aplicar.
-          </p>
-
-          <div class="players-custom-grid">
-            <!-- TARJETA JUGADOR 1 -->
-            <div id="cardP1" class="player-card">
-              <div class="player-card-header" style="color:var(--cyan-neon);">
-                <span>JUGADOR 1</span>
-                <span id="roleP1Cfg" style="font-size:0.62rem; color:var(--text-muted);">(ADELANTE)</span>
-              </div>
-              <input type="text" id="nameP1" class="player-name-input" value="JUGADOR 1" maxlength="12" placeholder="Nombre J1" />
-              <div id="swatchesP1" class="color-swatches"></div>
-              <div id="equipRowP1" class="equip-toggle-row" style="display: none; flex-direction: column; gap: 0.35rem;">
-		<button type="button" id="btnEquipRogerP1" class="equip-toggle-btn" style="display: none;">👾 Pala ROGER: OFF</button>
-                <button type="button" id="btnEquipLurkP1" class="equip-toggle-btn">⚔️ Pala LURK: OFF</button>
-              </div>
+        <div class="settings-workspace">
+          <header class="settings-header">
+            <div>
+              <span class="settings-eyebrow">PERSONALIZACIÓN</span>
+              <h2>Tu partida, a tu manera</h2>
             </div>
+            <p>Configura cada perfil y descubre cómo lucirá en la arena.</p>
+          </header>
 
-            <!-- TARJETA JUGADOR 2 -->
-          <div id="cardP2" class="player-card">
-            <div class="player-card-header" style="color:var(--lime-neon);">
-              <span>JUGADOR 2</span>
-              <span id="roleP2" style="font-size:0.62rem; color:var(--text-muted);">(ATRÁS)</span>
-            </div>
-            <input type="text" id="nameP2" class="player-name-input" value="JUGADOR 2" maxlength="12" placeholder="Nombre J2" />
-            <div id="swatchesP2" class="color-swatches"></div>
-            <div id="equipRowP2" class="equip-toggle-row" style="display: none; flex-direction: column; gap: 0.35rem;">
-              <button type="button" id="btnEquipRogerP2" class="equip-toggle-btn" style="display: none;">👾 Pala ROGER: OFF</button>
-              <button type="button" id="btnEquipLurkP2" class="equip-toggle-btn">⚔️ Pala LURK: OFF</button>
+          <nav class="settings-tabs" aria-label="Secciones de configuración">
+            <button type="button" class="settings-tab active" data-settings-tab="profile" aria-selected="true">Perfil</button>
+            <button type="button" class="settings-tab" data-settings-tab="color" aria-selected="false">Color</button>
+            <button type="button" class="settings-tab" data-settings-tab="paddle" aria-selected="false">Pala</button>
+            <button type="button" class="settings-tab" data-settings-tab="arena" aria-selected="false">Mapa</button>
+            <button type="button" class="settings-tab" data-settings-tab="ball" aria-selected="false">Pelota</button>
+          </nav>
+
+          <div class="settings-layout">
+            <nav class="settings-player-rail" aria-label="Seleccionar jugador">
+              <span class="settings-rail-label">JUGADOR</span>
+              <button type="button" class="settings-player-btn active" data-settings-player="1" aria-pressed="true">
+                <span class="settings-player-avatar" id="settingsAvatarP1">J1</span>
+                <span>Jugador 1</span>
+              </button>
+              <button type="button" class="settings-player-btn" data-settings-player="2" aria-pressed="false">
+                <span class="settings-player-avatar" id="settingsAvatarP2">J2</span>
+                <span>Jugador 2</span>
+              </button>
+            </nav>
+
+            <section class="settings-editor" aria-live="polite">
+              <div class="settings-editor-heading">
+                <div>
+                  <span class="settings-eyebrow" id="settingsSectionEyebrow">IDENTIDAD</span>
+                  <h3 id="settingsSectionTitle">Datos del jugador</h3>
+                </div>
+                <span class="settings-player-chip" id="settingsPlayerChip">JUGADOR 1</span>
+              </div>
+
+              <div class="settings-pane active" data-settings-pane="profile">
+                <div class="profile-form-grid">
+                  <div class="profile-avatar-editor">
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">J1</div>
+                    <label class="avatar-upload-btn" for="profileAvatarInput">Cambiar foto</label>
+                    <input id="profileAvatarInput" type="file" accept="image/*" hidden />
+                    <button type="button" id="btnRemoveAvatar" class="avatar-reset-btn">Usar avatar por defecto</button>
+                  </div>
+                  <div class="profile-fields">
+                    <label class="settings-field">
+                      <span>Nombre de usuario</span>
+                      <input type="text" id="nameP1" class="player-name-input" maxlength="12" placeholder="Tu nombre en partida" />
+                    </label>
+                    <label class="settings-field">
+                      <span>Edad <small>Opcional</small></span>
+                      <input type="number" id="profileAge" min="3" max="120" placeholder="—" />
+                    </label>
+                    <label class="settings-field">
+                      <span>Código de amigo <small>Asignado por el juego</small></span>
+                      <span class="friend-code-field">
+                        <input type="text" id="profileFriendCode" readonly placeholder="Se asigna al guardar" />
+                        <button type="button" id="btnCopyFriendCode">Copiar</button>
+                      </span>
+                    </label>
+                    <label class="settings-field settings-field-wide">
+                      <span>Descripción <small>Opcional</small></span>
+                      <textarea id="profileDescription" maxlength="180" rows="3" placeholder="Cuéntales algo sobre ti..."></textarea>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-pane" data-settings-pane="color">
+                <p class="settings-help">Elige el tono de tu pala. Los tonos con candado se consiguen jugando.</p>
+                <div id="swatchesP1" class="color-swatches settings-swatches"></div>
+              </div>
+
+              <div class="settings-pane" data-settings-pane="paddle">
+                <p class="settings-help">Selecciona la pala que te acompañará en la partida.</p>
+                <div id="paddleChoices" class="settings-choice-grid"></div>
+              </div>
+
+              <div class="settings-pane" data-settings-pane="arena">
+                <p class="settings-help">Elige el ambiente de la arena. La vista previa se actualiza al instante.</p>
+                <div id="arenaChoices" class="settings-choice-grid"></div>
+                <label class="settings-field arena-border-control">
+                  <span>Color del borde de la arena</span>
+                  <input type="color" id="arenaBorderInput" value="#00f3ff" />
+                </label>
+              </div>
+
+              <div class="settings-pane" data-settings-pane="ball">
+                <p class="settings-help">Los aspectos de pelota se irán desbloqueando jugando. De momento, el aspecto Simple está disponible.</p>
+                <div id="ballChoices" class="settings-choice-grid">
+                  <button type="button" class="settings-choice-card ball-choice selected" data-ball-style="simple" aria-pressed="true">
+                    <span class="ball-choice-preview" aria-hidden="true"></span>
+                    <span>Simple</span>
+                    <small>Pelota blanca con estela cian</small>
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-preview">
+                <div class="settings-preview-heading">
+                  <span>VISTA PREVIA EN PARTIDA</span>
+                  <span class="preview-live-indicator">EN VIVO</span>
+                </div>
+                <div id="settingsMatchPreview" class="settings-match-preview" data-arena="neon">
+                  <div class="preview-score"><span>03</span><i></i><span>02</span></div>
+                  <div class="preview-center-line"></div>
+                  <div class="preview-center-ring"></div>
+                  <div class="preview-paddle preview-paddle-left"></div>
+                  <div class="preview-paddle preview-paddle-right"></div>
+                  <div class="preview-ball-trail"></div>
+                  <div class="preview-ball"></div>
+                  <span class="preview-player-name preview-name-left">JUGADOR 1</span>
+                  <span class="preview-player-name preview-name-right">IA</span>
+                </div>
+                <div class="preview-caption" id="settingsPreviewCaption">Pala clásica · Arena neón</div>
+              </div>
+            </section>
+          </div>
+
+          <div class="settings-footer">
+            <span>Los cambios se aplicarán a tu perfil al guardar.</span>
+            <div class="settings-footer-actions">
+              <button id="btnCancelSettings" type="button" class="secondary-cta">Cancelar</button>
+              <button id="btnCloseSettings" type="button" class="primary-cta">Guardar cambios</button>
             </div>
           </div>
-        </div>
-
-          <button id="btnCloseSettings" type="button" class="primary-cta">GUARDAR Y VOLVER</button>
-          <button id="btnCancelSettings" type="button" class="secondary-cta">Cancelar sin guardar</button>
         </div>
       </section>
 

@@ -3,9 +3,21 @@ import GameEngine from './GameEngine.js';
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DIFFICULTIES = new Set(['easy', 'normal', 'hard']);
+const DEFAULT_ROOM_VISUALS = Object.freeze({
+  arenaTheme: 'neon',
+  arenaBorderColor: '#00f3ff',
+  ballStyle: 'simple'
+});
 
 function normalizeProfileName(value) {
   return typeof value === 'string' ? value.trim().toUpperCase().slice(0, 12) : '';
+}
+
+function normalizeRoomVisuals(visuals) {
+  const borderColor = typeof visuals?.arenaBorderColor === 'string' && /^#[\da-f]{6}$/i.test(visuals.arenaBorderColor)
+    ? visuals.arenaBorderColor.toLowerCase()
+    : DEFAULT_ROOM_VISUALS.arenaBorderColor;
+  return { ...DEFAULT_ROOM_VISUALS, arenaBorderColor: borderColor };
 }
 
 export default class RoomManager {
@@ -73,6 +85,7 @@ export default class RoomManager {
       code,
       mode: payload.mode,
       difficulty,
+      visuals: normalizeRoomVisuals(payload.visuals),
       players: [{ socketId: socket.id, profile, ready: false }],
       engine: null,
       timer: null,
@@ -145,6 +158,7 @@ export default class RoomManager {
       code: room.code,
       mode: room.mode,
       difficulty: room.difficulty,
+      visuals: room.visuals,
       players: this.publicPlayers(room)
     });
     room.timer = setInterval(() => {

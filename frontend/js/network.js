@@ -117,7 +117,8 @@ export function initializeNetwork(gameApi) {
     socket.emit('create-room', {
       mode: modeSelect.value,
       difficulty: difficultySelect.value,
-      profileName: profileSelect.value
+      profileName: profileSelect.value,
+      visuals: gameApi.getMatchVisuals()
     });
   });
 
@@ -181,7 +182,8 @@ export function initializeNetwork(gameApi) {
       mode: match.mode,
       difficulty: match.difficulty,
       slot: roomInfo.slot,
-      players: match.players
+      players: match.players,
+      visuals: match.visuals
     });
   });
 

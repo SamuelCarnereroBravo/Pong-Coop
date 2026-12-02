@@ -35,7 +35,10 @@ test('HTTP server serves the frontend and validates isolated data API requests',
 
     const payload = {
       settings: { volume: 125 },
-      statsDB: { XERTUS: { name: 'XERTUS', gold: 42 } }
+      statsDB: {
+        XERTUS: { name: 'XERTUS', gold: 42, friendCode: 'PONG-AAAA-AAAA' },
+        MONST: { name: 'MONST', gold: 21, friendCode: 'PONG-AAAA-AAAA' }
+      }
     };
     const saved = await fetch(`${server.baseUrl}/api/datos`, {
       method: 'POST',
@@ -47,7 +50,29 @@ test('HTTP server serves the frontend and validates isolated data API requests',
 
     const reloaded = await fetch(`${server.baseUrl}/api/datos`);
     assert.equal(reloaded.status, 200);
-    assert.deepEqual(await reloaded.json(), payload);
+    const stored = await reloaded.json();
+    assert.deepEqual(stored.settings, payload.settings);
+    const xertusCode = stored.statsDB.XERTUS.friendCode;
+    const monstCode = stored.statsDB.MONST.friendCode;
+    assert.match(xertusCode, /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    assert.match(monstCode, /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    assert.notEqual(xertusCode, monstCode);
+    assert.equal(stored.statsDB.XERTUS.friendCodeIssued, true);
+
+    const issued = await fetch(`${server.baseUrl}/api/friend-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileName: 'xertus' })
+    });
+    assert.equal(issued.status, 200);
+    assert.deepEqual(await issued.json(), { ok: true, friendCode: xertusCode });
+
+    const missingFriendCode = await fetch(`${server.baseUrl}/api/friend-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileName: 'MISSING' })
+    });
+    assert.equal(missingFriendCode.status, 404);
 
     const unsupportedMethod = await fetch(`${server.baseUrl}/api/datos`, { method: 'DELETE' });
     assert.equal(unsupportedMethod.status, 405);

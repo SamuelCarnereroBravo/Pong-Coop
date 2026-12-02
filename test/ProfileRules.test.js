@@ -28,6 +28,7 @@ test('profile normalization repairs legacy values and keeps locked boss cosmetic
       lurkSkin: true,
       rogerStatus: 'none',
       rogerSkin: true,
+      age: 2,
       modes: {}
     }
   };
@@ -38,6 +39,7 @@ test('profile normalization repairs legacy values and keeps locked boss cosmetic
   assert.equal(profile.color, '#00f3ff');
   assert.equal(profile.lurkSkin, false);
   assert.equal(profile.rogerSkin, false);
+  assert.equal(profile.age, null);
   assert.equal(profile.modes['1p'].hard.played, 0);
   assert.equal(profile.modes['2p_coop'].played, 0);
 });
@@ -65,10 +67,11 @@ test('ownership enforcement removes locked skins and restricted colors', () => {
     p1Color: '#dc143c',
     p2LurkSkin: false,
     p2RogerSkin: false,
-    p2Color: '#39ff14'
+    p2Color: '#00f3ff'
   };
 
   assert.equal(enforceProfileOwnership(statsDB, settings), true);
   assert.equal(settings.p1LurkSkin, false);
-  assert.notEqual(settings.p1Color, '#dc143c');
+  assert.equal(settings.p1Color, '#00f3ff');
+  assert.equal(settings.p2Color, '#00f3ff');
 });

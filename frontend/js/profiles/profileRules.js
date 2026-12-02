@@ -59,6 +59,11 @@ export function ensurePlayerProfile(statsDB, playerName, playerColor) {
       rogerStatus: 'none',
       rogerUnlocked: false,
       rogerSkin: false,
+      age: null,
+      description: '',
+      friendCode: '',
+      friendCodeIssued: false,
+      avatar: '',
       unlockedNormal: false,
       unlockedHard: false,
       modes: {
@@ -85,6 +90,11 @@ export function ensurePlayerProfile(statsDB, playerName, playerColor) {
     if (typeof profile.rogerUnlocked !== 'boolean') profile.rogerUnlocked = profile.rogerStatus === 'legit';
     if (!profile.rogerStatus) profile.rogerStatus = profile.rogerUnlocked ? 'legit' : 'none';
     if (typeof profile.rogerSkin !== 'boolean') profile.rogerSkin = false;
+    if (typeof profile.age !== 'number' || profile.age < 3 || profile.age > 120) profile.age = null;
+    if (typeof profile.description !== 'string') profile.description = '';
+    if (typeof profile.friendCode !== 'string') profile.friendCode = '';
+    if (typeof profile.friendCodeIssued !== 'boolean') profile.friendCodeIssued = false;
+    if (typeof profile.avatar !== 'string') profile.avatar = '';
 
     if (typeof profile.unlockedNormal !== 'boolean') profile.unlockedNormal = false;
     if (typeof profile.unlockedHard !== 'boolean') profile.unlockedHard = false;
@@ -146,7 +156,7 @@ export function enforceProfileOwnership(statsDB, settings) {
   if (!p1CanLurk) {
     if (settings.p1LurkSkin) { settings.p1LurkSkin = false; changed = true; }
     if ((settings.p1Color || '').toLowerCase() === LURK_BOSS_COLOR.toLowerCase()) {
-      settings.p1Color = getDefaultAvailableColor('#00f3ff', settings.p2Color);
+      settings.p1Color = getDefaultAvailableColor('#00f3ff');
       changed = true;
     }
   }
@@ -154,7 +164,7 @@ export function enforceProfileOwnership(statsDB, settings) {
     if (settings.p1RogerSkin) { settings.p1RogerSkin = false; changed = true; }
     const color = (settings.p1Color || '').toLowerCase();
     if (color === ROGER_BOSS_COLOR.toLowerCase() || color === ROGY_COMPANION_COLOR.toLowerCase()) {
-      settings.p1Color = getDefaultAvailableColor('#00f3ff', settings.p2Color);
+      settings.p1Color = getDefaultAvailableColor('#00f3ff');
       changed = true;
     }
   }
@@ -162,7 +172,7 @@ export function enforceProfileOwnership(statsDB, settings) {
   if (!p2CanLurk) {
     if (settings.p2LurkSkin) { settings.p2LurkSkin = false; changed = true; }
     if ((settings.p2Color || '').toLowerCase() === LURK_BOSS_COLOR.toLowerCase()) {
-      settings.p2Color = getDefaultAvailableColor('#39ff14', settings.p1Color);
+      settings.p2Color = getDefaultAvailableColor('#39ff14');
       changed = true;
     }
   }
@@ -170,7 +180,7 @@ export function enforceProfileOwnership(statsDB, settings) {
     if (settings.p2RogerSkin) { settings.p2RogerSkin = false; changed = true; }
     const color = (settings.p2Color || '').toLowerCase();
     if (color === ROGER_BOSS_COLOR.toLowerCase() || color === ROGY_COMPANION_COLOR.toLowerCase()) {
-      settings.p2Color = getDefaultAvailableColor('#39ff14', settings.p1Color);
+      settings.p2Color = getDefaultAvailableColor('#39ff14');
       changed = true;
     }
   }
