@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Se separaron el menú, Configuración, estadísticas y el modo personalizado en pantallas propias dentro de `frontend/js/ui/`. `main.js` conserva la composición y el ciclo de vida del juego; la guía de arquitectura y el build ahora incluyen estos módulos. Verificación: build correcto y 49 pruebas aprobadas.
+- Se extrajeron a módulos de `frontend/js/game/` la construcción de palas, las consultas de la partida local, el renderizado del canvas y la vinculación de teclado/ratón/táctil. Se actualizó el mapa de arquitectura y la comprobación de sintaxis para incluirlos. Verificación: build correcto y 49 pruebas aprobadas.
 - En Wi‑Fi, la dificultad de IA ahora se oculta tanto en 1 vs 1 como en el modo personalizado; solo aparece en 2 vs IA Coop. Verificación: build correcto y 13 pruebas de navegador aprobadas.
 - Se renovó el flujo Wi‑Fi: ahora las opciones muestran «1 vs 1», «2 vs IA Coop» y «Personalizado»; la dificultad solo se oculta en 1 vs 1. Crear y unirse a una sala tienen pantallas separadas. El modo personalizado reutiliza los ajustes del modo individual, incluidos equipos, IA, jefes y espectadores, y guarda sus estadísticas online. Verificación: build correcto y 49 pruebas aprobadas.
 - Se sustituyeron las ilustraciones aproximadas por previews en canvas que usan el mismo `drawPaddle` que la batalla, tanto en el menú como en los selectores y la vista de Configuración. Esto restaura también la skin de LURK sin depender de elementos CSS superpuestos. Verificación: build correcto y 12 pruebas de navegador aprobadas, incluidas comparaciones del dibujo con la pala en batalla.

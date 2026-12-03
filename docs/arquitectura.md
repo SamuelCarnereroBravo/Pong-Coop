@@ -14,14 +14,21 @@ El motor local se ejecuta en el navegador; el motor de las partidas Wi-Fi se eje
 
 - **Dificultades y parámetros de IA:** `shared/game/constants.js` (`AI_PROFILES`).
 - **Comportamiento de los bots locales y sus predicciones:** `frontend/js/game/aiController.js`.
+- **Creación de palas y consultas básicas de la partida local:** `frontend/js/game/localMatch.js`.
+- **Eventos de teclado, ratón y pantalla táctil durante la partida:** `frontend/js/game/inputController.js`.
+- **Dibujo de la cancha, palas, pelota, HUD y previews:** `frontend/js/game/canvasRenderer.js`.
 - **Física común de las palas:** `shared/game/physics.js`.
 - **Reglas de perfiles, oro, colores exclusivos y desbloqueos:** `frontend/js/profiles/profileRules.js`.
 - **Resultados y progresión de partidas locales:** `frontend/js/game/matchStats.js`.
+- **Menú, modos y depuración de la interfaz:** `frontend/js/ui/menuScreen.js`.
+- **Configuración y perfiles:** `frontend/js/ui/settingsScreen.js`.
+- **Estadísticas y confirmación de borrado de perfiles:** `frontend/js/ui/statsScreen.js`.
+- **Configuración del modo personalizado:** `frontend/js/ui/customMatchScreen.js`.
 - **Simulación de partidas Wi-Fi:** `backend/GameEngine.js`.
 - **Creación, unión y cierre de salas:** `backend/RoomManager.js`.
 - **Arranque HTTP, API y almacenamiento JSON:** `backend/server.js`.
-- **Interfaz, menús y coordinación de partidas locales:** `frontend/js/main.js`.
-- **Interfaz auxiliar:** `frontend/js/ui/`.
+- **Composición, ciclo de vida y coordinación de partidas locales:** `frontend/js/main.js`. Conecta el estado del juego con los módulos de `frontend/js/game/` y las pantallas de `frontend/js/ui/`.
+- **Renderizado del canvas:** `frontend/js/game/canvasRenderer.js`; **controles de juego:** `frontend/js/game/inputController.js`; **construcción de palas y consultas de partida:** `frontend/js/game/localMatch.js`.
 - **Comunicación del navegador con las salas Wi-Fi:** `frontend/js/network.js`.
 - **Datos actuales:** `data/pong_datos.json`.
 
@@ -42,7 +49,18 @@ frontend/
   css/
   js/
     game/
+      aiController.js
+      canvasRenderer.js
+      inputController.js
+      localMatch.js
+      matchStats.js
+      renderer.js
     profiles/
+    ui/
+      customMatchScreen.js
+      menuScreen.js
+      settingsScreen.js
+      statsScreen.js
     ui/
 shared/
   game/
