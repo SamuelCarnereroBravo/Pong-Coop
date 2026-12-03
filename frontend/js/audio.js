@@ -1,6 +1,32 @@
 let getSettings = () => ({ muted: false, volume: 100 });
 let audioCtx = null;
 
+const goalSoundDefinitions = [{
+  id: 'default',
+  label: 'Por defecto',
+  play(isPlayerPoint) {
+    if (isPlayerPoint) {
+      playTone(523.25, 'square', 0.09, 0.14);
+      playTone(783.99, 'square', 0.18, 0.15, 0.09);
+    } else {
+      playTone(220, 'square', 0.12, 0.14);
+      playTone(146.83, 'square', 0.22, 0.15, 0.11);
+    }
+  }
+}];
+
+const victorySoundDefinitions = [{
+  id: 'default',
+  label: 'Por defecto',
+  play(didWin) {
+    const notes = didWin ? [523.25, 659.25, 783.99, 1046.5] : [392, 369.99, 349.23, 329.63];
+    notes.forEach((note, index) => playTone(note, 'square', didWin ? 0.16 : 0.2, didWin ? 0.15 : 0.14, index * (didWin ? 0.1 : 0.13)));
+  }
+}];
+
+export const GOAL_SOUND_OPTIONS = goalSoundDefinitions.map(({ id, label }) => ({ id, label }));
+export const VICTORY_SOUND_OPTIONS = victorySoundDefinitions.map(({ id, label }) => ({ id, label }));
+
 export function configureAudio(settingsGetter) {
   getSettings = settingsGetter;
 }
@@ -53,19 +79,22 @@ export function playWallSound() {
   playTone(240, 'square', 0.055, 0.11);
 }
 
-export function playScoreSound(isPlayerPoint) {
-  if (isPlayerPoint) {
-    playTone(523.25, 'square', 0.09, 0.14);
-    playTone(783.99, 'square', 0.18, 0.15, 0.09);
-  } else {
-    playTone(220, 'square', 0.12, 0.14);
-    playTone(146.83, 'square', 0.22, 0.15, 0.11);
-  }
+export function playScoreSound(isPlayerPoint, soundId = 'default') {
+  const sound = goalSoundDefinitions.find((option) => option.id === soundId) || goalSoundDefinitions[0];
+  sound.play(isPlayerPoint);
 }
 
-export function playVictoryFanfare(didWin) {
-  const notes = didWin ? [523.25, 659.25, 783.99, 1046.5] : [392, 369.99, 349.23, 329.63];
-  notes.forEach((note, index) => playTone(note, 'square', didWin ? 0.16 : 0.2, didWin ? 0.15 : 0.14, index * (didWin ? 0.1 : 0.13)));
+export function playVictoryFanfare(didWin, soundId = 'default') {
+  const sound = victorySoundDefinitions.find((option) => option.id === soundId) || victorySoundDefinitions[0];
+  sound.play(didWin);
+}
+
+export function previewGoalSound(soundId = 'default') {
+  playScoreSound(true, soundId);
+}
+
+export function previewVictorySound(soundId = 'default') {
+  playVictoryFanfare(true, soundId);
 }
 
 export function playButtonSound(isPrimaryCta = false) {

@@ -12,7 +12,7 @@ El modo Personalizado permite ajustar hasta tres participantes por equipo. Los m
 
 ## Configuración y perfiles
 
-En **Configuración** puedes editar por separado los datos, el color y la pala de cada jugador. La edad es opcional y debe estar entre 3 y 120 años; el código de amigo lo asigna el juego. Algunas palas y colores se desbloquean al progresar.
+En **Configuración** puedes editar por separado los datos, el color y la pala de cada jugador. La pestaña **Sonidos** permite elegir por jugador el audio al marcar un gol y al ganar, y escuchar una vista previa de cada uno. Por ahora solo está disponible el sonido por defecto; se añadirán más opciones próximamente. La edad es opcional y debe estar entre 3 y 120 años; el código de amigo lo asigna el juego. Algunas palas y colores se desbloquean al progresar.
 
 La sección de arena permite elegir el mapa y el color del borde. Por ahora solo están disponibles el mapa Clásico y el borde cian clásico. Para la pelota, el único aspecto disponible es Simple. En partidas Wi-Fi se usan los aspectos del anfitrión de la sala.
 

@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 2026-12-04
+
+- Se añadió la pestaña **Sonidos** a Configuración, con preferencias por jugador para los sonidos de gol y victoria y botones para escuchar sus vistas previas. Por ahora solo está disponible el sonido por defecto; las preferencias se guardan en cada perfil. Se actualizó la guía del jugador y se verificó con 57 pruebas aprobadas y el build correcto.
+
 ## 2026-12-03
 
 - Se reforzaron las pruebas de estadísticas locales para cooperativo, 1 vs 1 y equipos personalizados; se cubrieron errores de carga y guardado, validación de datos y fallos de persistencia HTTP, y se añadió un flujo Wi‑Fi real con dos clientes que verifica inicio, movimiento y desconexión. Verificación: 57 pruebas aprobadas, build correcto y cobertura Node del 87,18 % de líneas en los módulos instrumentados; esta medición no incluye el JavaScript ejecutado dentro del navegador.

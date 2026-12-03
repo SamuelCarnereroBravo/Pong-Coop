@@ -1,10 +1,11 @@
 import { COLOR_PALETTE, LURK_BOSS_COLOR, ROGER_BOSS_COLOR, ROGY_COMPANION_COLOR } from '../../../shared/game/constants.js';
 import { canProfileUseColor, getDefaultAvailableColor, isRestrictedBossColor } from '../profiles/profileRules.js';
+import { GOAL_SOUND_OPTIONS, VICTORY_SOUND_OPTIONS, previewGoalSound, previewVictorySound } from '../audio.js';
 
 export function createSettingsScreen(dependencies) {
   const { settings, serverSyncAvailable, arenaContainer, saveSettings, saveStatsDB, saveServerData, ensurePlayerProfile, enforceLurkOwnership, hasPlayerDefeatedLurk, hasPlayerDefeatedRoger, showToast, updateMenuUI, refreshPaddlePreviewCanvases, normalizeArenaBorderColor, ensureUniqueFriendCodes, requestFriendCode, settingsTabHeadings, arenaOptions, arenaBorderOptions, friendCodePattern, elements } = dependencies;
   let statsDB = dependencies.statsDB;
-  const { nameP1Input, swatchesP1, settingsTabs, settingsPlayerButtons, settingsPanes, settingsSectionEyebrow, settingsSectionTitle, settingsPlayerChip, profileAgeInput, profileFriendCodeInput, btnCopyFriendCode, profileDescriptionInput, profileAvatarInput, profileAvatarPreview, btnRemoveAvatar, paddleChoices, arenaChoices, arenaBorderChoices, ballChoices, settingsMatchPreview, settingsPreviewPaddle, settingsPreviewCaption, settingsAvatarP1, settingsAvatarP2, settingsOverlay, btnOpenSettings, btnCloseSettings, btnCancelSettings } = elements;
+  const { nameP1Input, swatchesP1, settingsTabs, settingsPlayerButtons, settingsPanes, settingsSectionEyebrow, settingsSectionTitle, settingsPlayerChip, profileAgeInput, profileFriendCodeInput, btnCopyFriendCode, profileDescriptionInput, profileAvatarInput, profileAvatarPreview, btnRemoveAvatar, profileGoalSound, profileVictorySound, btnPreviewGoalSound, btnPreviewVictorySound, settingsSoundPlayerName, paddleChoices, arenaChoices, arenaBorderChoices, ballChoices, settingsMatchPreview, settingsPreviewPaddle, settingsPreviewCaption, settingsAvatarP1, settingsAvatarP2, settingsOverlay, btnOpenSettings, btnCloseSettings, btnCancelSettings } = elements;
   let draftSettings = null;
   let selectedSettingsPlayer = 1;
       function getSettingsProfileKey(playerNum = selectedSettingsPlayer) {
@@ -18,13 +19,28 @@ export function createSettingsScreen(dependencies) {
       function getProfileDetails(playerName) {
         const key = (playerName || '').trim().toUpperCase();
         const profile = key ? statsDB[key] : null;
+        const goalSound = GOAL_SOUND_OPTIONS.some((option) => option.id === profile?.goalSound) ? profile.goalSound : 'default';
+        const victorySound = VICTORY_SOUND_OPTIONS.some((option) => option.id === profile?.victorySound) ? profile.victorySound : 'default';
         return {
           age: profile && typeof profile.age === 'number' && profile.age >= 3 && profile.age <= 120 ? profile.age : null,
           description: profile && typeof profile.description === 'string' ? profile.description : '',
           friendCode: profile && profile.friendCodeIssued && friendCodePattern.test(profile.friendCode || '') ? profile.friendCode : '',
           friendCodeIssued: Boolean(profile && profile.friendCodeIssued && friendCodePattern.test(profile.friendCode || '')),
-          avatar: profile && typeof profile.avatar === 'string' ? profile.avatar : ''
+          avatar: profile && typeof profile.avatar === 'string' ? profile.avatar : '',
+          goalSound,
+          victorySound
         };
+      }
+
+      function populateSoundPicker(select, options, selectedId) {
+        select.replaceChildren();
+        options.forEach((option) => {
+          const element = document.createElement('option');
+          element.value = option.id;
+          element.textContent = option.label;
+          select.append(element);
+        });
+        select.value = options.some((option) => option.id === selectedId) ? selectedId : options[0].id;
       }
 
       function updateAvatarElement(element, avatar, playerName, fallbackLabel) {
@@ -47,6 +63,8 @@ export function createSettingsScreen(dependencies) {
         profile.age = parsedAge;
         profile.friendCode = profileFriendCodeInput.value.trim();
         profile.description = profileDescriptionInput.value.trim();
+        profile.goalSound = profileGoalSound.value;
+        profile.victorySound = profileVictorySound.value;
       }
 
       function setActiveSettingsPlayer(playerNum, capture = true) {
@@ -62,9 +80,12 @@ export function createSettingsScreen(dependencies) {
         nameP1Input.value = name;
         settingsPlayerChip.textContent = name || `JUGADOR ${playerNum}`;
         const profile = draftSettings[getSettingsProfileKey()];
+        settingsSoundPlayerName.textContent = name || `JUGADOR ${playerNum}`;
         profileAgeInput.value = profile.age ?? '';
         profileFriendCodeInput.value = profile.friendCode;
         profileDescriptionInput.value = profile.description;
+        populateSoundPicker(profileGoalSound, GOAL_SOUND_OPTIONS, profile.goalSound);
+        populateSoundPicker(profileVictorySound, VICTORY_SOUND_OPTIONS, profile.victorySound);
         updateAvatarElement(profileAvatarPreview, profile.avatar, name, `J${playerNum}`);
         renderSettingsDraft();
       }
@@ -127,7 +148,7 @@ export function createSettingsScreen(dependencies) {
           draftSettings[`p${playerNum}LurkSkin`] = canLurk && Boolean(existingProfile.lurkSkin);
           draftSettings[`p${playerNum}RogerSkin`] = canRoger && Boolean(existingProfile.rogerSkin);
         } else {
-          draftSettings[profileKey] = { age: null, description: '', friendCode: '', friendCodeIssued: false, avatar: '' };
+          draftSettings[profileKey] = { age: null, description: '', friendCode: '', friendCodeIssued: false, avatar: '', goalSound: 'default', victorySound: 'default' };
           draftSettings[`p${playerNum}LurkSkin`] = false;
           draftSettings[`p${playerNum}RogerSkin`] = false;
         }
@@ -136,6 +157,9 @@ export function createSettingsScreen(dependencies) {
           profileAgeInput.value = profile.age ?? '';
           profileFriendCodeInput.value = profile.friendCode;
           profileDescriptionInput.value = profile.description;
+          settingsSoundPlayerName.textContent = rawValue || `JUGADOR ${playerNum}`;
+          populateSoundPicker(profileGoalSound, GOAL_SOUND_OPTIONS, profile.goalSound);
+          populateSoundPicker(profileVictorySound, VICTORY_SOUND_OPTIONS, profile.victorySound);
           updateAvatarElement(profileAvatarPreview, profile.avatar, rawValue, `J${playerNum}`);
         }
 
@@ -374,6 +398,19 @@ export function createSettingsScreen(dependencies) {
 
         [profileAgeInput, profileFriendCodeInput, profileDescriptionInput].forEach((input) => {
           input.addEventListener('input', captureActiveProfileFields);
+        });
+        [profileGoalSound, profileVictorySound].forEach((select) => {
+          select.addEventListener('change', captureActiveProfileFields);
+        });
+        btnPreviewGoalSound.addEventListener('click', () => {
+          if (!draftSettings) return;
+          captureActiveProfileFields();
+          previewGoalSound(profileGoalSound.value);
+        });
+        btnPreviewVictorySound.addEventListener('click', () => {
+          if (!draftSettings) return;
+          captureActiveProfileFields();
+          previewVictorySound(profileVictorySound.value);
         });
 
         profileAvatarInput.addEventListener('change', () => {

@@ -92,7 +92,7 @@ function createGameData(playerName = 'ROOKIE', { invalidExclusiveSettings = fals
   };
 }
 
-async function withApp(browser, initialData, callback) {
+async function withApp(browser, initialData, callback, options = {}) {
   const server = await startIsolatedServer(initialData);
   let context;
   const pageErrors = [];
@@ -128,6 +128,33 @@ async function withApp(browser, initialData, callback) {
         return originalFillText.call(this, text, ...rest);
       };
     });
+    if (options.mockAudio) {
+      await page.addInitScript(() => {
+        window.__testAudioStarts = 0;
+        window.AudioContext = class {
+          constructor() {
+            this.currentTime = 0;
+            this.state = 'running';
+            this.destination = {};
+          }
+          createOscillator() {
+            return {
+              frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+              connect() {},
+              start() { window.__testAudioStarts += 1; },
+              stop() {}
+            };
+          }
+          createGain() {
+            return {
+              gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+              connect() {}
+            };
+          }
+          resume() { return Promise.resolve(); }
+        };
+      });
+    }
     await page.goto(server.baseUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       (name) => window.PongGameApi?.getProfiles().settings.p1Name === name &&
@@ -421,6 +448,31 @@ test('single-player browser workflows', {
       initialData.settings.arenaBorderColor = '#123abc';
       await withApp(browser, initialData, async (page, server) => {
         await page.locator('#btnOpenSettings').click();
+        await page.locator('[data-settings-tab="sound"]').click();
+        assert.equal(await page.locator('#settingsSectionTitle').innerText(), 'Sonidos del jugador');
+        assert.equal(await page.locator('#settingsSoundPlayerName').innerText(), 'ROOKIE');
+        assert.equal(await page.locator('#profileGoalSound option').count(), 1);
+        assert.equal(await page.locator('#profileGoalSound').inputValue(), 'default');
+        assert.equal(await page.locator('#profileVictorySound option').count(), 1);
+        assert.equal(await page.locator('#profileVictorySound').inputValue(), 'default');
+        await page.evaluate(() => {
+          const settings = window.PongGameApi.getProfiles().settings;
+          settings.muted = false;
+          settings.volume = 100;
+          window.__testAudioStarts = 0;
+        });
+        await page.locator('#btnPreviewGoalSound').click();
+        const goalPreviewOscillators = await page.evaluate(() => window.__testAudioStarts);
+        assert.ok(goalPreviewOscillators >= 2, 'la vista previa de gol debe reproducir sus tonos');
+        await page.locator('#btnPreviewVictorySound').click();
+        const victoryPreviewOscillators = await page.evaluate(() => window.__testAudioStarts);
+        assert.ok(victoryPreviewOscillators - goalPreviewOscillators >= 4, 'la vista previa de victoria debe reproducir su fanfarria');
+        await page.evaluate(() => {
+          const settings = window.PongGameApi.getProfiles().settings;
+          settings.muted = true;
+          settings.volume = 0;
+        });
+        await page.locator('[data-settings-tab="profile"]').click();
         const previewBounds = await page.locator('#settingsMatchPreview').boundingBox();
         assert.ok(previewBounds.width >= 300);
         assert.ok(previewBounds.height >= 180);
@@ -446,6 +498,11 @@ test('single-player browser workflows', {
         await page.locator('#swatchesP1 [data-hex="#ffe600"]').click();
         await page.locator('[data-settings-player="2"]').click();
         assert.equal(await page.locator('#swatchesP1 [data-hex="#ffe600"]').isDisabled(), false);
+        await page.locator('[data-settings-tab="sound"]').click();
+        assert.equal(await page.locator('#settingsSoundPlayerName').innerText(), 'PARTNER');
+        assert.equal(await page.locator('#profileGoalSound').inputValue(), 'default');
+        assert.equal(await page.locator('#profileVictorySound').inputValue(), 'default');
+        await page.locator('[data-settings-tab="color"]').click();
         await page.locator('#swatchesP1 [data-hex="#ffe600"]').click();
         assert.equal(await page.locator('#swatchesP1 [data-hex="#ffe600"]').getAttribute('class').then((className) => className.includes('selected')), true);
         await page.locator('#btnCancelSettings').click();
@@ -495,6 +552,10 @@ test('single-player browser workflows', {
         assert.match(stored.statsDB['VETERAN 2'].friendCode, /^PONG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
         assert.notEqual(stored.statsDB.VETERAN.friendCode, stored.statsDB['VETERAN 2'].friendCode);
         assert.equal(stored.statsDB.VETERAN.description, 'Juego en equipo');
+        assert.equal(stored.statsDB.VETERAN.goalSound, 'default');
+        assert.equal(stored.statsDB.VETERAN.victorySound, 'default');
+        assert.equal(stored.statsDB['VETERAN 2'].goalSound, 'default');
+        assert.equal(stored.statsDB['VETERAN 2'].victorySound, 'default');
 
         assert.equal(await page.locator('#settingsOverlay').getAttribute('class').then((className) => className.includes('hidden')), true);
         await page.locator('#btnOpenSettings').click();
@@ -508,7 +569,7 @@ test('single-player browser workflows', {
           const settings = window.PongGameApi.getProfiles().settings;
           return settings.p1Color === '#39ff14' && settings.p2Color === '#39ff14';
         });
-      });
+      }, { mockAudio: true });
     });
 
     await t.test('guardado antiguo no conserva una skin ni color de jefe sin desbloqueo', async () => {

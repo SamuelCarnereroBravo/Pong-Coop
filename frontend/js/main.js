@@ -101,6 +101,11 @@ import {
       const profileFriendCodeInput = document.getElementById('profileFriendCode');
       const btnCopyFriendCode = document.getElementById('btnCopyFriendCode');
       const profileDescriptionInput = document.getElementById('profileDescription');
+      const profileGoalSound = document.getElementById('profileGoalSound');
+      const profileVictorySound = document.getElementById('profileVictorySound');
+      const btnPreviewGoalSound = document.getElementById('btnPreviewGoalSound');
+      const btnPreviewVictorySound = document.getElementById('btnPreviewVictorySound');
+      const settingsSoundPlayerName = document.getElementById('settingsSoundPlayerName');
       const profileAvatarInput = document.getElementById('profileAvatarInput');
       const profileAvatarPreview = document.getElementById('profileAvatarPreview');
       const btnRemoveAvatar = document.getElementById('btnRemoveAvatar');
@@ -228,6 +233,7 @@ import {
         leftScore: 0,
         rightScore: 0,
         rallyHits: 0,
+        lastHitterControl: null,
         maxRally: 0,
         maxSpeedMult: 1.0,
         serveDelayTimer: 0,
@@ -490,7 +496,8 @@ import {
         color: ['ASPECTO', 'Color del jugador'],
         paddle: ['ASPECTO', 'Pala'],
         arena: ['AMBIENTE', 'Mapa'],
-        ball: ['EFECTOS', 'Pelota y estela']
+        ball: ['EFECTOS', 'Pelota y estela'],
+        sound: ['AUDIO', 'Sonidos del jugador']
       };
       const arenaOptions = [
         { id: 'neon', name: 'Clásico', description: 'La arena original', background: '#080d1a', accent: '#00f3ff', grid: 'rgba(56, 189, 248, 0.04)', ring: 'rgba(0, 243, 255, 0.12)' }
@@ -583,6 +590,7 @@ import {
         ball.lurkBoosted = false;
         ball.trail = [];
         matchConfig.rallyHits = 0;
+        matchConfig.lastHitterControl = null;
 
         const angle = (Math.random() * 0.7 - 0.35);
         const dirX = directionToRight ? 1 : -1;
@@ -590,6 +598,58 @@ import {
         ball.vy = Math.sin(angle) * ball.speed;
 
         matchConfig.serveDelayTimer = withDelay ? SERVE_DELAY_SECONDS : 0;
+      }
+
+      function getProfileSoundPreference(profileName, preference) {
+        const key = (profileName || '').trim().toUpperCase();
+        return key && statsDB[key] && typeof statsDB[key][preference] === 'string'
+          ? statsDB[key][preference]
+          : 'default';
+      }
+
+      function getProfileSoundForControl(control, preference) {
+        if (control !== 'p1' && control !== 'p2') return 'default';
+        return getProfileSoundPreference(settings[`${control}Name`], preference);
+      }
+
+      function getPlayerControlsOnTeam(team) {
+        if (matchConfig.mode === 'custom') {
+          const customMatch = matchConfig.customMatch || settings.customMatch;
+          return (customMatch[`${team}Team`] || [])
+            .map((slot) => slot.type)
+            .filter((type) => type === 'p1' || type === 'p2');
+        }
+        if (matchConfig.mode === '2p_coop') return team === 'left' ? ['p1', 'p2'] : [];
+        if (matchConfig.mode === '2p') return team === 'left' ? ['p1'] : ['p2'];
+        return team === 'left' ? ['p1'] : [];
+      }
+
+      function getWinningProfileSound(team) {
+        const controls = getPlayerControlsOnTeam(team);
+        const control = controls.includes(matchConfig.lastHitterControl)
+          ? matchConfig.lastHitterControl
+          : controls[0];
+        return {
+          didWin: Boolean(control),
+          soundId: control ? getProfileSoundForControl(control, 'victorySound') : 'default'
+        };
+      }
+
+      function getNetworkProfileForSide(team) {
+        if (matchConfig.mode === '2p') return networkPlayers[team === 'left' ? 0 : 1];
+        if (matchConfig.mode === '2p_coop') {
+          return team === 'left' ? networkPlayers[networkSlot] : null;
+        }
+        if (matchConfig.mode === 'custom') {
+          const customMatch = matchConfig.customMatch;
+          const slots = customMatch && customMatch[`${team}Team`] || [];
+          const playerIndexes = slots
+            .map((slot) => slot.type === 'p1' ? 0 : slot.type === 'p2' ? 1 : -1)
+            .filter((index) => index >= 0);
+          const preferredIndex = playerIndexes.includes(networkSlot) ? networkSlot : playerIndexes[0];
+          return typeof preferredIndex === 'number' ? networkPlayers[preferredIndex] : null;
+        }
+        return null;
       }
 
       function startNewMatch() {
@@ -844,6 +904,7 @@ import {
             }
 
             p.hitGlow = 1.0;
+            matchConfig.lastHitterControl = p.control;
             playPaddleSound(p.isLurk, matchConfig.rallyHits);
             spawnParticles(ball.x, ball.y, p.isLurk ? '#fbbf24' : p.color, p.isLurk ? 22 : 14);
             if (p.isLurk || matchConfig.rallyHits >= 8) {
@@ -857,7 +918,7 @@ import {
         if (ball.x + ball.radius < 0) {
           // Punto para el equipo derecho
           matchConfig.rightScore += 1;
-          playScoreSound(false);
+          playScoreSound(false, getProfileSoundForControl(matchConfig.lastHitterControl, 'goalSound'));
           spawnParticles(24, ball.y, '#ff007f', 26);
           triggerShake(8, 0.22);
 
@@ -874,7 +935,7 @@ import {
         } else if (ball.x - ball.radius > LOGICAL_WIDTH) {
           // Punto para el equipo izquierdo
           matchConfig.leftScore += 1;
-          playScoreSound(true);
+          playScoreSound(true, getProfileSoundForControl(matchConfig.lastHitterControl, 'goalSound'));
           spawnParticles(LOGICAL_WIDTH - 24, ball.y, settings.p1Color, 26);
           triggerShake(8, 0.22);
 
@@ -913,7 +974,8 @@ import {
         usedDebugInCurrentMatch = matchUsedDebug;
 
         recordMatchStats(leftWon);
-        playVictoryFanfare(leftWon);
+        const winnerSound = getWinningProfileSound(leftWon ? 'left' : 'right');
+        playVictoryFanfare(winnerSound.didWin, winnerSound.soundId);
 
         if (matchConfig.isSpectator) {
           winnerTitle.textContent = leftWon ? '¡GANA EQUIPO IZQUIERDO!' : '¡GANA EQUIPO DERECHO!';
@@ -1161,7 +1223,9 @@ import {
           if (event.type === 'wall') playWallSound();
           if (event.type === 'paddle') playPaddleSound(false, event.rallyHits || 0);
           if (event.type === 'score-left' || event.type === 'score-right') {
-            playScoreSound(event.type === 'score-left');
+            const scoringSide = event.type === 'score-left' ? 'left' : 'right';
+            const scoringProfile = getNetworkProfileForSide(scoringSide);
+            playScoreSound(event.type === 'score-left', getProfileSoundPreference(scoringProfile?.name, 'goalSound'));
             triggerShake(8, 0.22);
           }
           if (Number.isFinite(event.x) && Number.isFinite(event.y)) {
@@ -1209,7 +1273,8 @@ import {
         statMaxRally.textContent = result.maxRally;
         statMaxSpeed.textContent = `${Number(result.maxSpeedMult).toFixed(2)}x`;
         btnPause.disabled = true;
-        playVictoryFanfare(localWon);
+        const victorySound = localWon ? getProfileSoundPreference(player?.name, 'victorySound') : 'default';
+        playVictoryFanfare(localWon, victorySound);
         victoryOverlay.classList.remove('hidden');
         if (player) footerHint.textContent = `Partida finalizada: ${player.name}`;
       }
@@ -1305,7 +1370,8 @@ import {
           elements: {
             nameP1Input, swatchesP1, settingsTabs, settingsPlayerButtons, settingsPanes,
             settingsSectionEyebrow, settingsSectionTitle, settingsPlayerChip, profileAgeInput,
-            profileFriendCodeInput, btnCopyFriendCode, profileDescriptionInput,
+            profileFriendCodeInput, btnCopyFriendCode, profileDescriptionInput, profileGoalSound, profileVictorySound,
+            btnPreviewGoalSound, btnPreviewVictorySound, settingsSoundPlayerName,
             profileAvatarInput, profileAvatarPreview, btnRemoveAvatar, paddleChoices,
             arenaChoices, arenaBorderChoices, ballChoices, settingsMatchPreview,
             settingsPreviewPaddle, settingsPreviewCaption, settingsAvatarP1, settingsAvatarP2,

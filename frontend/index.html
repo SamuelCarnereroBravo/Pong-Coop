@@ -268,6 +268,7 @@
             <button type="button" class="settings-tab" data-settings-tab="paddle" aria-selected="false">Pala</button>
             <button type="button" class="settings-tab" data-settings-tab="arena" aria-selected="false">Mapa</button>
             <button type="button" class="settings-tab" data-settings-tab="ball" aria-selected="false">Pelota</button>
+            <button type="button" class="settings-tab" data-settings-tab="sound" aria-selected="false">Sonidos</button>
           </nav>
 
           <div class="settings-layout">
@@ -350,6 +351,27 @@
                     <small>Pelota blanca con estela cian</small>
                   </button>
                 </div>
+              </div>
+
+              <div class="settings-pane" data-settings-pane="sound">
+                <p class="settings-help">Personaliza los sonidos de gol y victoria de <strong id="settingsSoundPlayerName">este jugador</strong>. Las vistas previas reproducen el sonido elegido.</p>
+                <div class="settings-sound-grid">
+                  <div class="settings-field">
+                    <label for="profileGoalSound">Sonido al marcar un gol</label>
+                    <div class="settings-sound-control">
+                      <select id="profileGoalSound"></select>
+                      <button type="button" id="btnPreviewGoalSound" class="settings-sound-preview">▶ Escuchar</button>
+                    </div>
+                  </div>
+                  <div class="settings-field">
+                    <label for="profileVictorySound">Sonido al ganar una partida</label>
+                    <div class="settings-sound-control">
+                      <select id="profileVictorySound"></select>
+                      <button type="button" id="btnPreviewVictorySound" class="settings-sound-preview">▶ Escuchar</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-help settings-sound-note">Por ahora solo está disponible el sonido por defecto. Habrá más opciones próximamente.</p>
               </div>
 
               <div class="settings-preview">
