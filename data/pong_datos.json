@@ -1,6 +1,6 @@
 {
   "settings": {
-    "mode": "1p",
+    "mode": "2p",
     "difficulty": "easy",
     "p1Name": "XERTUS",
     "p2Name": "MONST",
@@ -16,7 +16,7 @@
     "ballColor": "#ffffff",
     "trailColor": "#00f3ff",
     "muted": false,
-    "volume": 100,
+    "volume": 150,
     "customMatch": {
       "spectator": true,
       "leftTeam": [

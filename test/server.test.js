@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { startIsolatedServer } from '../testSupport/isolatedServer.js';
 
 test('HTTP server serves the frontend and validates isolated data API requests', async () => {
@@ -25,6 +26,18 @@ test('HTTP server serves the frontend and validates isolated data API requests',
       body: JSON.stringify({ settings: {} })
     });
     assert.equal(invalidData.status, 400);
+
+    for (const invalidPayload of [
+      { settings: [], statsDB: {} },
+      { settings: {}, statsDB: [] }
+    ]) {
+      const invalidShape = await fetch(`${server.baseUrl}/api/datos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(invalidPayload)
+      });
+      assert.equal(invalidShape.status, 400);
+    }
 
     const malformedJson = await fetch(`${server.baseUrl}/api/datos`, {
       method: 'POST',
@@ -77,6 +90,29 @@ test('HTTP server serves the frontend and validates isolated data API requests',
     const unsupportedMethod = await fetch(`${server.baseUrl}/api/datos`, { method: 'DELETE' });
     assert.equal(unsupportedMethod.status, 405);
     assert.equal(unsupportedMethod.headers.get('allow'), 'GET, POST');
+  } finally {
+    await server.stop();
+  }
+});
+
+test('HTTP server reports persistence failures without returning a successful save', async () => {
+  const server = await startIsolatedServer({ settings: {}, statsDB: {} });
+
+  try {
+    await fs.rm(server.dataFile);
+    await fs.mkdir(server.dataFile);
+
+    const response = await fetch(`${server.baseUrl}/api/datos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings: {}, statsDB: {} })
+    });
+
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      error: 'Error interno del servidor.'
+    });
   } finally {
     await server.stop();
   }

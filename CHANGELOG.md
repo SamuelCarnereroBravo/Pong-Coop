@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Se reforzaron las pruebas de estadísticas locales para cooperativo, 1 vs 1 y equipos personalizados; se cubrieron errores de carga y guardado, validación de datos y fallos de persistencia HTTP, y se añadió un flujo Wi‑Fi real con dos clientes que verifica inicio, movimiento y desconexión. Verificación: 57 pruebas aprobadas, build correcto y cobertura Node del 87,18 % de líneas en los módulos instrumentados; esta medición no incluye el JavaScript ejecutado dentro del navegador.
 - Se separaron el menú, Configuración, estadísticas y el modo personalizado en pantallas propias dentro de `frontend/js/ui/`. `main.js` conserva la composición y el ciclo de vida del juego; la guía de arquitectura y el build ahora incluyen estos módulos. Verificación: build correcto y 49 pruebas aprobadas.
 - Se extrajeron a módulos de `frontend/js/game/` la construcción de palas, las consultas de la partida local, el renderizado del canvas y la vinculación de teclado/ratón/táctil. Se actualizó el mapa de arquitectura y la comprobación de sintaxis para incluirlos. Verificación: build correcto y 49 pruebas aprobadas.
 - En Wi‑Fi, la dificultad de IA ahora se oculta tanto en 1 vs 1 como en el modo personalizado; solo aparece en 2 vs IA Coop. Verificación: build correcto y 13 pruebas de navegador aprobadas.

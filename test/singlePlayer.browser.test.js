@@ -708,6 +708,85 @@ test('single-player browser workflows', {
         assert.equal(await page.locator('#wifiHostScreen').isVisible(), false);
       });
     });
+
+    await t.test('dos clientes crean, inician y abandonan una partida Wi-Fi en vivo', async () => {
+      await withApp(browser, createGameData(), async (hostPage, server) => {
+        const joinPage = await hostPage.context().newPage();
+        const joinPageErrors = [];
+        joinPage.on('pageerror', (error) => joinPageErrors.push(error.message));
+
+        try {
+          await joinPage.goto(server.baseUrl, { waitUntil: 'domcontentloaded' });
+          await joinPage.waitForFunction(() =>
+            window.PongNetwork?.socket.connected &&
+            window.PongGameApi?.getProfiles().settings.p1Name === 'ROOKIE'
+          );
+
+          await hostPage.locator('#btnWifiLobby').click();
+          await hostPage.locator('#wifiShowHost').click();
+          await hostPage.locator('#wifiCreateRoom').click();
+          await hostPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
+          const roomCode = await hostPage.locator('#wifiRoomCodeDisplay').innerText();
+
+          await joinPage.locator('#btnWifiLobby').click();
+          await joinPage.locator('#wifiShowJoin').click();
+          await joinPage.locator('#wifiRoomCode').fill('INVALID');
+          await joinPage.locator('#wifiJoinRoom').click();
+          await joinPage.waitForFunction(() =>
+            document.querySelector('#wifiError').textContent.includes('no existe')
+          );
+
+          await joinPage.locator('#wifiJoinProfile').selectOption('VETERAN');
+          await joinPage.locator('#wifiRoomCode').fill(roomCode);
+          await joinPage.locator('#wifiJoinRoom').click();
+          await joinPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
+
+          await hostPage.evaluate(() => {
+            window.__testNetworkSnapshots = [];
+            window.__testRoomClosed = '';
+            window.PongNetwork.socket.on('game-state', (snapshot) => {
+              window.__testNetworkSnapshots.push(snapshot);
+            });
+            window.PongNetwork.socket.on('room-closed', ({ message }) => {
+              window.__testRoomClosed = message;
+            });
+          });
+
+          await hostPage.locator('#wifiReady').click();
+          await joinPage.locator('#wifiReady').click();
+          await Promise.all([
+            hostPage.waitForFunction(() => window.PongGameApi.isNetworkControlled()),
+            joinPage.waitForFunction(() => window.PongGameApi.isNetworkControlled())
+          ]);
+          await hostPage.waitForFunction(() => window.__testNetworkSnapshots.length > 0);
+
+          const initialY = await hostPage.evaluate(() => window.__testNetworkSnapshots.at(-1).paddles[0].y);
+          await hostPage.keyboard.down('ArrowUp');
+          try {
+            await hostPage.waitForFunction((y) =>
+              window.__testNetworkSnapshots.some((snapshot) => snapshot.paddles[0].y < y - 3),
+            initialY, { timeout: 5000 });
+          } finally {
+            await hostPage.keyboard.up('ArrowUp');
+          }
+
+          await joinPage.evaluate(() => window.PongNetwork.socket.disconnect());
+          await hostPage.waitForFunction(() =>
+            !window.PongGameApi.isNetworkControlled() &&
+            window.__testRoomClosed.includes('conexión')
+          );
+
+          await hostPage.locator('#btnWifiLobby').click();
+          await hostPage.locator('#wifiShowHost').click();
+          await hostPage.locator('#wifiCreateRoom').click();
+          await hostPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
+          assert.notEqual(await hostPage.locator('#wifiRoomCodeDisplay').innerText(), roomCode);
+          assert.deepEqual(joinPageErrors, []);
+        } finally {
+          await joinPage.close();
+        }
+      });
+    });
   } finally {
     await browser.close();
   }

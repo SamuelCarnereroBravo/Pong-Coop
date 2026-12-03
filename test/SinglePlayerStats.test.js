@@ -53,6 +53,40 @@ function runMatch({ difficulty, leftWon, usedDebug = false, debugMode = false, s
   return { profile, recorded, ensureCalls };
 }
 
+function runLocalMatch({ mode, difficulty = 'easy', leftWon, customMatch }) {
+  const statsDB = {
+    TESTER: createProfile('TESTER'),
+    PARTNER: createProfile('PARTNER')
+  };
+  const ensuredProfiles = [];
+  const recorded = applyMatchStats({
+    statsDB,
+    settings: {
+      p1Name: 'TESTER',
+      p1Color: '#00f3ff',
+      p2Name: 'PARTNER',
+      p2Color: '#39ff14',
+      customMatch
+    },
+    matchConfig: {
+      mode,
+      difficulty,
+      isSpectator: false,
+      leftScore: 5,
+      rightScore: 2,
+      maxRally: 11
+    },
+    leftWon,
+    usedDebug: false,
+    debugMode: false,
+    ensurePlayerProfile(name) {
+      ensuredProfiles.push(name);
+      return statsDB[name];
+    }
+  });
+  return { statsDB, recorded, ensuredProfiles };
+}
+
 test('single-player wins unlock only the next earned difficulty or boss', async (t) => {
   const cases = [
     { difficulty: 'easy', unlocked: 'unlockedNormal' },
@@ -110,4 +144,55 @@ test('debugged and spectator matches do not create or change single-player stats
     assert.equal(profile.lurkUnlocked, false);
     assert.equal(profile.rogerUnlocked, false);
   }
+});
+
+test('local coop results update both profiles and unlock difficulty only on victory', () => {
+  const victory = runLocalMatch({ mode: '2p_coop', difficulty: 'easy', leftWon: true });
+
+  assert.equal(victory.recorded, true);
+  assert.deepEqual(victory.ensuredProfiles, ['TESTER', 'PARTNER']);
+  for (const profile of Object.values(victory.statsDB)) {
+    assert.deepEqual(profile.modes['2p_coop'], {
+      played: 1, wins: 1, losses: 0, goalsFor: 5, goalsAgainst: 2, bestRally: 11
+    });
+    assert.equal(profile.unlockedNormal, true);
+  }
+
+  const defeat = runLocalMatch({ mode: '2p_coop', difficulty: 'normal', leftWon: false });
+  for (const profile of Object.values(defeat.statsDB)) {
+    assert.equal(profile.modes['2p_coop'].losses, 1);
+    assert.equal(profile.unlockedHard, false);
+  }
+});
+
+test('local 1v1 results record opposite outcomes and score perspectives', () => {
+  const { statsDB, recorded } = runLocalMatch({ mode: '2p', leftWon: true });
+
+  assert.equal(recorded, true);
+  assert.deepEqual(statsDB.TESTER.modes['2p'], {
+    played: 1, wins: 1, losses: 0, goalsFor: 5, goalsAgainst: 2, bestRally: 11
+  });
+  assert.deepEqual(statsDB.PARTNER.modes['2p'], {
+    played: 1, wins: 0, losses: 1, goalsFor: 2, goalsAgainst: 5, bestRally: 11
+  });
+});
+
+test('local custom results follow each player assigned to the opposite team', () => {
+  const { statsDB, ensuredProfiles } = runLocalMatch({
+    mode: 'custom',
+    leftWon: false,
+    customMatch: {
+      spectator: false,
+      leftTeam: [{ type: 'p2', diff: 'easy' }],
+      rightTeam: [{ type: 'p1', diff: 'easy' }]
+    }
+  });
+
+  assert.deepEqual(ensuredProfiles, ['TESTER', 'PARTNER']);
+  assert.deepEqual(statsDB.TESTER.modes.custom, {
+    played: 1, wins: 1, losses: 0, goalsFor: 2, goalsAgainst: 5, bestRally: 11
+  });
+  assert.deepEqual(statsDB.PARTNER.modes.custom, {
+    played: 1, wins: 0, losses: 1, goalsFor: 5, goalsAgainst: 2, bestRally: 11
+  });
 });
