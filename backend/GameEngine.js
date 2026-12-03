@@ -2,9 +2,20 @@ import {
   AI_FIXED_COLOR,
   AI_PROFILES,
   BALL_BASE_SPEED,
+  LURK_BOSS_COLOR,
+  LURK_PADDLE_HEIGHT,
+  LURK_PADDLE_WIDTH,
+  LURK_SHOT_MULTIPLIER,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MAX_BOUNCE_ANGLE,
+  ROGER_BOSS_COLOR,
+  ROGER_PADDLE_HEIGHT,
+  ROGER_PADDLE_WIDTH,
+  ROGY_COMPANION_COLOR,
+  ROGY_PADDLE_HEIGHT,
+  ROGY_PADDLE_WIDTH,
+  ROGY_SPEED_PROFILES,
   SERVE_DELAY_SECONDS
 } from '../shared/game/constants.js';
 import { clampPaddleY, getPaddleBounce } from '../shared/game/physics.js';
@@ -14,20 +25,32 @@ const HUMAN_ACCEL = 5400;
 const HUMAN_TURN_ACCEL = 9000;
 const HUMAN_FRICTION = 6200;
 
-function makePaddle({ id, team, control, name, x, height, color, y, aiDiff, hasLurkSkin, hasRogerSkin }) {
+function makePaddle({
+  id, team, control, name, x, height, color, y, width = 14, aiDiff,
+  hasLurkSkin, hasRogerSkin, isLurk, isRoger, isRogy, networkPlayerIndex,
+  rogyVy, rogyMinY, rogyMaxY
+}) {
   return {
     id, team, control, name, x, y: y ?? LOGICAL_HEIGHT / 2 - height / 2,
-    width: 14, height, baseHeight: height, color, aiDiff: aiDiff || 'normal',
+    width, height, baseHeight: height, color, aiDiff: aiDiff || 'normal',
     hasLurkSkin: Boolean(hasLurkSkin),
     hasRogerSkin: Boolean(hasRogerSkin && !hasLurkSkin),
+    isLurk: Boolean(isLurk),
+    isRoger: Boolean(isRoger),
+    isRogy: Boolean(isRogy),
+    networkPlayerIndex,
+    rogyVy: rogyVy || 0,
+    rogyMinY: rogyMinY ?? 8,
+    rogyMaxY: rogyMaxY ?? (LOGICAL_HEIGHT - 8),
     vy: 0, aiTimer: 0, aiTargetY: LOGICAL_HEIGHT / 2, aiLapse: false, hitGlow: 0
   };
 }
 
 export default class GameEngine {
-  constructor({ mode, difficulty, players, onFinish }) {
+  constructor({ mode, difficulty, players, customMatch, onFinish }) {
     this.mode = mode;
     this.difficulty = difficulty;
+    this.customMatch = customMatch;
     this.onFinish = onFinish;
     this.events = [];
     this.ended = false;
@@ -41,6 +64,7 @@ export default class GameEngine {
       x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2, radius: 9, speed: BALL_BASE_SPEED,
       vx: BALL_BASE_SPEED, vy: 0, lurkBoosted: false, trail: []
     };
+    this.paddles = [];
     const height = ({ easy: 132, normal: 118, hard: 96 })[difficulty] || 132;
     if (mode === '1v1') {
       this.paddles = [
@@ -53,7 +77,7 @@ export default class GameEngine {
           color: players[1].color, hasLurkSkin: players[1].lurkSkin, hasRogerSkin: players[1].rogerSkin
         })
       ];
-    } else {
+    } else if (mode === 'coop') {
       this.paddles = [
         makePaddle({
           id: 'front', team: 'left', control: 'player', name: players[0].name, x: 279, height,
@@ -68,12 +92,115 @@ export default class GameEngine {
           x: LOGICAL_WIDTH - 48, height: height + (difficulty === 'hard' ? 32 : 14), color: AI_FIXED_COLOR, aiDiff: difficulty
         })
       ];
+    } else {
+      this.buildCustomPaddles(players);
     }
     this.resetBall(Math.random() < 0.5, false);
   }
 
+  buildCustomPaddles(players) {
+    const config = this.customMatch;
+    const leftTeam = config.leftTeam;
+    const rightTeam = config.rightTeam;
+    const leftPositions = [116, 72, 28];
+    const rightPositions = [LOGICAL_WIDTH - 137, LOGICAL_WIDTH - 93, LOGICAL_WIDTH - 49];
+    const diffColors = { easy: '#38bdf8', normal: '#f472b6', hard: '#ff007f' };
+
+    [leftTeam, rightTeam].forEach((teamSlots, teamIndex) => {
+      const team = teamIndex === 0 ? 'left' : 'right';
+      const positions = team === 'left' ? leftPositions : rightPositions;
+      const xPositions = positions.slice(3 - teamSlots.length);
+      teamSlots.forEach((slot, slotIndex) => {
+        const x = xPositions[slotIndex];
+        const profileIndex = slot.type === 'p1' ? 0 : slot.type === 'p2' ? 1 : -1;
+        if (profileIndex !== -1) {
+          const player = players[profileIndex];
+          this.paddles.push(makePaddle({
+            id: `${team}_${slot.type}_${slotIndex}`,
+            team,
+            control: 'player',
+            networkPlayerIndex: profileIndex,
+            name: player.name,
+            x,
+            height: 110,
+            color: player.color,
+            hasLurkSkin: player.lurkSkin,
+            hasRogerSkin: player.rogerSkin
+          }));
+          return;
+        }
+
+        if (slot.type === 'lurk' || slot.type === 'roger') {
+          const isLurk = slot.type === 'lurk';
+          this.paddles.push(makePaddle({
+            id: `${team}_${slot.type}_${slotIndex}`,
+            team,
+            control: 'ai',
+            name: isLurk ? 'LURK' : 'ROGER',
+            x,
+            width: isLurk ? LURK_PADDLE_WIDTH : ROGER_PADDLE_WIDTH,
+            height: isLurk ? LURK_PADDLE_HEIGHT : ROGER_PADDLE_HEIGHT,
+            color: isLurk ? LURK_BOSS_COLOR : ROGER_BOSS_COLOR,
+            aiDiff: isLurk ? 'lurk' : 'roger',
+            isLurk,
+            isRoger: !isLurk,
+            hasLurkSkin: isLurk,
+            hasRogerSkin: !isLurk
+          }));
+          if (!isLurk) this.spawnCustomRogies(team, slotIndex, xPositions, teamSlots);
+          return;
+        }
+
+        this.paddles.push(makePaddle({
+          id: `${team}_ai_${slotIndex}`,
+          team,
+          control: 'ai',
+          name: `IA ${AI_PROFILES[slot.diff].label.toUpperCase()}`,
+          x,
+          height: 110,
+          color: team === 'right' && teamSlots.length === 1 ? AI_FIXED_COLOR : diffColors[slot.diff],
+          aiDiff: slot.diff
+        }));
+      });
+    });
+  }
+
+  spawnCustomRogies(team, rogerIndex, xPositions, teamSlots) {
+    const totalRogers = teamSlots.filter((slot) => slot.type === 'roger').length;
+    const front = teamSlots[0];
+    const frontWidth = front.type === 'roger' ? ROGER_PADDLE_WIDTH : (front.type === 'lurk' ? LURK_PADDLE_WIDTH : 14);
+    const minX = team === 'left' ? xPositions[0] + frontWidth + 12 : LOGICAL_WIDTH / 2 + 25;
+    const maxX = team === 'left' ? LOGICAL_WIDTH / 2 - 25 : xPositions[0] - 12;
+    const count = ROGY_SPEED_PROFILES.length * totalRogers;
+    const stepX = Math.max(120, maxX - minX - ROGY_PADDLE_WIDTH) / (count - 1);
+    ROGY_SPEED_PROFILES.forEach((profile, index) => {
+      const lane = rogerIndex + index * totalRogers;
+      const laneIndex = team === 'left' ? count - 1 - lane : lane;
+      const direction = rogerIndex % 2 === 0 ? 1 : -1;
+      const speed = profile.minSpeed + Math.random() * (profile.maxSpeed - profile.minSpeed);
+      this.paddles.push(makePaddle({
+        id: `${team}_rogy_${rogerIndex}_${index}`,
+        team,
+        control: 'rogy',
+        name: 'ROGY',
+        x: minX + stepX * laneIndex,
+        y: profile.y,
+        width: ROGY_PADDLE_WIDTH,
+        height: ROGY_PADDLE_HEIGHT,
+        color: ROGY_COMPANION_COLOR,
+        hasRogerSkin: true,
+        isRogy: true,
+        rogyVy: speed * profile.dir * direction,
+        rogyMinY: 8,
+        rogyMaxY: LOGICAL_HEIGHT - 8
+      }));
+    });
+  }
+
   setInput(playerIndex, input) {
-    const paddle = this.paddles[playerIndex];
+    const paddle = this.mode === 'custom'
+      ? this.paddles.find((candidate) => candidate.networkPlayerIndex === playerIndex)
+      : this.paddles[playerIndex];
     if (!paddle || paddle.control !== 'player') return;
     paddle.input = {
       direction: input.direction === -1 || input.direction === 1 ? input.direction : 0,
@@ -98,6 +225,7 @@ export default class GameEngine {
 
   speedFactor() {
     if (this.mode === '1v1') return 108;
+    if (this.mode === 'custom') return 122;
     return this.difficulty === 'easy' ? 84 : (this.difficulty === 'normal' ? 108 : 122);
   }
 
@@ -151,35 +279,48 @@ export default class GameEngine {
   }
 
   updateAI(dt) {
-    const ai = this.paddles.find((paddle) => paddle.control === 'ai');
-    if (!ai) return;
-    const profile = AI_PROFILES[ai.aiDiff] || AI_PROFILES.normal;
-    const toward = this.ball.vx > 0;
-    ai.aiTimer -= dt;
-    if (ai.aiTimer <= 0) {
-      ai.aiTimer = profile.reactionInterval * (0.85 + Math.random() * 0.3);
-      const fromThreshold = this.ball.x - (LOGICAL_WIDTH - profile.trackThresholdX);
-      if (toward && fromThreshold >= 0) {
-        const predicted = profile.predictBounces
-          ? this.predictBallYAtX(ai.x + ai.width / 2, profile.maxPredictedBounces)
-          : this.ball.y;
-        ai.aiTargetY = predicted + (Math.random() * 2 - 1) * profile.errorRange +
-          (Math.random() < 0.5 ? -1 : 1) * profile.cornerAimOffset;
-        ai.aiLapse = false;
-      } else {
-        ai.aiTargetY = LOGICAL_HEIGHT / 2;
-        ai.aiLapse = false;
+    this.paddles.filter((paddle) => paddle.control === 'ai').forEach((ai) => {
+      const profile = AI_PROFILES[ai.aiDiff] || AI_PROFILES.normal;
+      const toward = (ai.team === 'right' && this.ball.vx > 0) || (ai.team === 'left' && this.ball.vx < 0);
+      ai.aiTimer -= dt;
+      if (ai.aiTimer <= 0) {
+        ai.aiTimer = profile.reactionInterval * (0.85 + Math.random() * 0.3);
+        const threshold = ai.team === 'right' ? LOGICAL_WIDTH - profile.trackThresholdX : profile.trackThresholdX;
+        if (toward && (ai.team === 'right' ? this.ball.x >= threshold : this.ball.x <= threshold)) {
+          const predicted = profile.predictBounces
+            ? this.predictBallYAtX(ai.x + ai.width / 2, profile.maxPredictedBounces)
+            : this.ball.y;
+          ai.aiTargetY = predicted + (Math.random() * 2 - 1) * profile.errorRange +
+            (Math.random() < 0.5 ? -1 : 1) * profile.cornerAimOffset;
+          ai.aiLapse = false;
+        } else {
+          ai.aiTargetY = LOGICAL_HEIGHT / 2;
+          ai.aiLapse = false;
+        }
       }
-    }
-    const difference = ai.aiTargetY - (ai.y + ai.height / 2);
-    if (Math.abs(difference) > 7) {
-      const speed = 560 * (profile.speedMult || 1);
-      const step = Math.sign(difference) * speed * dt;
-      ai.y = Math.abs(step) > Math.abs(difference)
-        ? ai.aiTargetY - ai.height / 2
-        : ai.y + step;
-    }
-    ai.y = clampPaddleY(ai.y, ai.height);
+      const difference = ai.aiTargetY - (ai.y + ai.height / 2);
+      if (Math.abs(difference) > 7) {
+        const speed = 560 * (profile.speedMult || 1);
+        const step = Math.sign(difference) * speed * dt;
+        ai.y = Math.abs(step) > Math.abs(difference)
+          ? ai.aiTargetY - ai.height / 2
+          : ai.y + step;
+      }
+      ai.y = clampPaddleY(ai.y, ai.height);
+    });
+  }
+
+  updateRogies(dt) {
+    this.paddles.filter((paddle) => paddle.isRogy).forEach((paddle) => {
+      paddle.y += paddle.rogyVy * dt;
+      if (paddle.y <= paddle.rogyMinY) {
+        paddle.y = paddle.rogyMinY;
+        paddle.rogyVy = Math.abs(paddle.rogyVy);
+      } else if (paddle.y + paddle.height >= paddle.rogyMaxY) {
+        paddle.y = paddle.rogyMaxY - paddle.height;
+        paddle.rogyVy = -Math.abs(paddle.rogyVy);
+      }
+    });
   }
 
   tick(dt = 1 / 60) {
@@ -195,6 +336,7 @@ export default class GameEngine {
 
     this.updateHumanPaddles(dt);
     this.updateAI(dt);
+    this.updateRogies(dt);
     const ball = this.ball;
     ball.trail.push({ x: ball.x, y: ball.y, lurk: ball.lurkBoosted });
     if (ball.trail.length > 14) ball.trail.shift();
@@ -218,7 +360,8 @@ export default class GameEngine {
       this.rallyHits += 1;
       this.maxRally = Math.max(this.maxRally, this.rallyHits);
       ball.speed = BALL_BASE_SPEED + Math.log1p(this.rallyHits) * this.speedFactor();
-      ball.lurkBoosted = false;
+      ball.lurkBoosted = Boolean(paddle.isLurk);
+      if (paddle.isLurk) ball.speed *= LURK_SHOT_MULTIPLIER;
       this.maxSpeedMult = Math.max(this.maxSpeedMult, ball.speed / BALL_BASE_SPEED);
       const bounce = getPaddleBounce(ball, paddle);
       ball.vx = bounce.vx;

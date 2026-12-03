@@ -12,13 +12,18 @@ export function initializeNetwork(gameApi) {
   const socket = window.io();
   const overlay = document.getElementById('wifiOverlay');
   const menuOverlay = document.getElementById('menuOverlay');
+  const homeScreen = document.getElementById('wifiHomeScreen');
+  const hostScreen = document.getElementById('wifiHostScreen');
+  const joinScreen = document.getElementById('wifiJoinScreen');
   const modeSelect = document.getElementById('wifiMode');
   const difficultySelect = document.getElementById('wifiDifficulty');
-  const profileSelect = document.getElementById('wifiProfile');
+  const difficultyField = document.getElementById('wifiDifficultyField');
+  const customSettingsButton = document.getElementById('wifiCustomSettings');
+  const hostProfileSelect = document.getElementById('wifiHostProfile');
+  const joinProfileSelect = document.getElementById('wifiJoinProfile');
   const roomCodeInput = document.getElementById('wifiRoomCode');
   const roomCodeDisplay = document.getElementById('wifiRoomCodeDisplay');
   const roomPanel = document.getElementById('wifiRoomPanel');
-  const roomActions = overlay.querySelector('.wifi-room-actions');
   const roomStatus = document.getElementById('wifiRoomStatus');
   const playerList = document.getElementById('wifiPlayers');
   const errorLabel = document.getElementById('wifiError');
@@ -27,6 +32,8 @@ export function initializeNetwork(gameApi) {
   const joinButton = document.getElementById('wifiJoinRoom');
   const closeButton = document.getElementById('wifiClose');
   const canvas = document.getElementById('gameCanvas');
+  let activeLobbyScreen = hostScreen;
+  let customSettingsFromWifi = false;
 
   let roomInfo = null;
   let roomActive = false;
@@ -42,13 +49,30 @@ export function initializeNetwork(gameApi) {
   function updateProfileOptions() {
     const data = gameApi.getProfiles();
     const profiles = getProfileChoices(data.statsDB);
-    const preferred = profileSelect.value || data.settings?.p1Name;
-    populateProfilePicker(profileSelect, profiles, preferred);
+    const preferredHost = hostProfileSelect.value || data.settings?.p1Name;
+    const preferredJoin = joinProfileSelect.value || data.settings?.p1Name;
+    populateProfilePicker(hostProfileSelect, profiles, preferredHost);
+    populateProfilePicker(joinProfileSelect, profiles, preferredJoin);
     if (profiles.length === 0) showError('No hay perfiles guardados. Crea un perfil antes de jugar por Wi-Fi.');
+  }
+
+  function showScreen(screen) {
+    homeScreen.classList.toggle('hidden', screen !== homeScreen);
+    hostScreen.classList.toggle('hidden', screen !== hostScreen);
+    joinScreen.classList.toggle('hidden', screen !== joinScreen);
+    roomPanel.classList.add('hidden');
+    activeLobbyScreen = screen;
+  }
+
+  function updateModeOptions() {
+    const oneVsOne = modeSelect.value === '1v1';
+    difficultyField.classList.toggle('hidden', oneVsOne);
+    customSettingsButton.classList.toggle('hidden', modeSelect.value !== 'custom');
   }
 
   function openLobby() {
     updateProfileOptions();
+    showScreen(homeScreen);
     showError('');
     menuOverlay.classList.add('hidden');
     overlay.classList.remove('hidden');
@@ -59,7 +83,7 @@ export function initializeNetwork(gameApi) {
     ready = false;
     roomActive = false;
     roomPanel.classList.add('hidden');
-    roomActions.classList.remove('hidden');
+    showScreen(activeLobbyScreen);
     readyButton.disabled = false;
     readyButton.textContent = 'MARCAR COMO LISTO';
     playerList.replaceChildren();
@@ -69,8 +93,10 @@ export function initializeNetwork(gameApi) {
   function enterRoom(payload) {
     roomInfo = { code: payload.code, mode: payload.mode, difficulty: payload.difficulty, slot: payload.slot };
     ready = false;
+    homeScreen.classList.add('hidden');
+    hostScreen.classList.add('hidden');
+    joinScreen.classList.add('hidden');
     roomPanel.classList.remove('hidden');
-    roomActions.classList.add('hidden');
     roomCodeDisplay.textContent = payload.code;
     roomStatus.textContent = 'Esperando al segundo jugador...';
     renderLobbyPlayers(playerList, payload.players || [], payload.slot);
@@ -106,28 +132,55 @@ export function initializeNetwork(gameApi) {
   }
 
   bindWifiMenuEntry(openLobby);
-  modeSelect.addEventListener('change', () => {
-    difficultySelect.disabled = modeSelect.value !== 'coop';
+  document.getElementById('wifiShowHost').addEventListener('click', () => {
+    showScreen(hostScreen);
+    showError('');
   });
-  difficultySelect.disabled = modeSelect.value !== 'coop';
+  document.getElementById('wifiShowJoin').addEventListener('click', () => {
+    showScreen(joinScreen);
+    showError('');
+  });
+  document.getElementById('wifiHostBack').addEventListener('click', () => showScreen(homeScreen));
+  document.getElementById('wifiJoinBack').addEventListener('click', () => showScreen(homeScreen));
+  modeSelect.addEventListener('change', updateModeOptions);
+  updateModeOptions();
+  customSettingsButton.addEventListener('click', () => {
+    customSettingsFromWifi = true;
+    overlay.classList.add('hidden');
+    gameApi.openCustomMatch();
+  });
+  document.getElementById('btnCloseCustomMatch').addEventListener('click', () => {
+    if (!customSettingsFromWifi) return;
+    customSettingsFromWifi = false;
+    overlay.classList.remove('hidden');
+  });
 
   createButton.addEventListener('click', () => {
     if (!connected) return showError('No hay conexión con el servidor.');
-    if (!profileSelect.value) return showError('Selecciona un perfil guardado.');
-    socket.emit('create-room', {
+    if (!hostProfileSelect.value) return showError('Selecciona un perfil guardado.');
+    const payload = {
       mode: modeSelect.value,
       difficulty: difficultySelect.value,
-      profileName: profileSelect.value,
+      profileName: hostProfileSelect.value,
       visuals: gameApi.getMatchVisuals()
-    });
+    };
+    if (modeSelect.value === 'custom') {
+      const customMatch = gameApi.getProfiles().settings.customMatch;
+      const playerTypes = [...customMatch.leftTeam, ...customMatch.rightTeam].map((slot) => slot.type);
+      if (!customMatch.spectator && (!playerTypes.includes('p1') || !playerTypes.includes('p2'))) {
+        return showError('Asigna al anfitrión y al segundo jugador en el configurador, o activa el modo espectador.');
+      }
+      payload.customMatch = customMatch;
+    }
+    socket.emit('create-room', payload);
   });
 
   joinButton.addEventListener('click', () => {
     if (!connected) return showError('No hay conexión con el servidor.');
-    if (!profileSelect.value) return showError('Selecciona un perfil guardado.');
+    if (!joinProfileSelect.value) return showError('Selecciona un perfil guardado.');
     socket.emit('join-room', {
       code: roomCodeInput.value,
-      profileName: profileSelect.value
+      profileName: joinProfileSelect.value
     });
   });
 
@@ -181,6 +234,7 @@ export function initializeNetwork(gameApi) {
     gameApi.beginNetworkMatch({
       mode: match.mode,
       difficulty: match.difficulty,
+      customMatch: match.customMatch,
       slot: roomInfo.slot,
       players: match.players,
       visuals: match.visuals

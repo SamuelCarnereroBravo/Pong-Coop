@@ -19,6 +19,40 @@
   line-height: 1.5;
 }
 
+.wifi-screen.hidden {
+  display: none !important;
+}
+
+#wifiDifficultyField.hidden,
+#wifiCustomSettings.hidden {
+  display: none !important;
+}
+
+.wifi-screen-title {
+  margin: 0.2rem 0 0.55rem;
+  color: var(--cyan-neon);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.wifi-back-button {
+  width: 100%;
+  margin: 0 0 0.55rem;
+}
+
+.wifi-action-button {
+  margin-top: 0.85rem;
+}
+
+#wifiHomeScreen > .secondary-cta,
+#wifiHomeScreen > .primary-cta,
+#wifiCustomSettings {
+  width: 100%;
+  margin: 0.55rem 0 0;
+  justify-content: center;
+}
+
 .wifi-label {
   display: block;
   margin: 0.6rem 0 0.3rem;

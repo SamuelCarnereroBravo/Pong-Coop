@@ -681,6 +681,32 @@ test('single-player browser workflows', {
         assert.equal(await page.locator('#volPctLabel').innerText(), '150%');
       });
     });
+
+    await t.test('Wi-Fi separa anfitrión y unión y muestra los ajustes adecuados del modo', async () => {
+      await withApp(browser, createGameData(), async (page) => {
+        await page.locator('#btnWifiLobby').click();
+        await page.locator('#wifiHomeScreen').waitFor({ state: 'visible' });
+        await page.locator('#wifiShowHost').click();
+        assert.equal(await page.locator('#wifiHostScreen').isVisible(), true);
+        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), false);
+
+        await page.locator('#wifiMode').selectOption('coop');
+        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), true);
+        await page.locator('#wifiMode').selectOption('custom');
+        assert.equal(await page.locator('#wifiCustomSettings').isVisible(), true);
+        await page.locator('#wifiCustomSettings').click();
+        await page.locator('#wifiOverlay').waitFor({ state: 'hidden' });
+        await page.locator('#customMatchOverlay').waitFor({ state: 'visible' });
+        await page.locator('#btnCloseCustomMatch').click();
+        await page.locator('#customMatchOverlay').waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#wifiHostScreen').isVisible(), true);
+
+        await page.locator('#wifiHostBack').click();
+        await page.locator('#wifiShowJoin').click();
+        assert.equal(await page.locator('#wifiJoinScreen').isVisible(), true);
+        assert.equal(await page.locator('#wifiHostScreen').isVisible(), false);
+      });
+    });
   } finally {
     await browser.close();
   }

@@ -106,6 +106,39 @@ test('rejects invalid profiles, duplicate room creation, and joining a full room
   manager.leaveRoom(first, 'test cleanup');
 });
 
+test('creates custom rooms with configured teams and rejects incomplete human assignments', async () => {
+  const { manager, roomMessages } = createHarness();
+  const first = createSocket('first');
+  const second = createSocket('second');
+  const customMatch = {
+    spectator: false,
+    leftTeam: [{ type: 'p1', diff: 'easy' }, { type: 'ai', diff: 'hard' }],
+    rightTeam: [{ type: 'p2', diff: 'normal' }]
+  };
+
+  await manager.createRoom(first, {
+    mode: 'custom',
+    profileName: 'XERTUS',
+    customMatch: { ...customMatch, rightTeam: [{ type: 'ai', diff: 'easy' }] }
+  });
+  assert.equal(first.received.at(-1).name, 'room-error');
+  assert.equal(manager.rooms.size, 0);
+
+  await manager.createRoom(first, { mode: 'custom', profileName: 'XERTUS', customMatch });
+  const code = first.received.at(-1).payload.code;
+  await manager.joinRoom(second, { code, profileName: 'MONST' });
+  manager.setReady(first, { ready: true });
+  manager.setReady(second, { ready: true });
+
+  const room = manager.rooms.get(code);
+  const gameStart = roomMessages.find((message) => message.name === 'game-start');
+  assert.deepEqual(gameStart.payload.customMatch, customMatch);
+  manager.receiveInput(second, { up: true });
+  assert.equal(room.engine.paddles.find((paddle) => paddle.networkPlayerIndex === 1).input.direction, -1);
+  assert.equal(room.engine.paddles.find((paddle) => paddle.networkPlayerIndex === 0).input, undefined);
+  manager.leaveRoom(first, 'test cleanup');
+});
+
 test('normalizes inputs and removes room membership when a client disconnects', async () => {
   const { manager, roomMessages } = createHarness();
   const first = createSocket('first');
@@ -218,6 +251,42 @@ test('records opposing 1v1 results in each profile without changing settings', a
   });
   assert.deepEqual(savedData.statsDB.MONST.modes['2p'], {
     played: 1, wins: 1, losses: 0, goalsFor: 5, goalsAgainst: 2, bestRally: 8
+  });
+});
+
+test('records custom results for each profile according to its configured team', async () => {
+  const savedData = {
+    settings: {},
+    statsDB: {
+      XERTUS: { name: 'XERTUS', modes: {} },
+      MONST: { name: 'MONST', modes: {} }
+    }
+  };
+  const manager = new RoomManager({ to: () => ({ emit() {} }) }, {
+    async update(callback) { return callback(savedData); }
+  });
+  const room = {
+    code: 'ABC123',
+    mode: 'custom',
+    customMatch: {
+      spectator: false,
+      leftTeam: [{ type: 'p1', diff: 'easy' }],
+      rightTeam: [{ type: 'p2', diff: 'hard' }]
+    },
+    players: [{ profile: { name: 'XERTUS' } }, { profile: { name: 'MONST' } }],
+    timer: null,
+    closed: false
+  };
+
+  await manager.finishRoom(room, {
+    winner: 'left', leftScore: 5, rightScore: 3, maxRally: 12, maxSpeedMult: 1.4
+  });
+
+  assert.deepEqual(savedData.statsDB.XERTUS.modes.custom, {
+    played: 1, wins: 1, losses: 0, goalsFor: 5, goalsAgainst: 3, bestRally: 12
+  });
+  assert.deepEqual(savedData.statsDB.MONST.modes.custom, {
+    played: 1, wins: 0, losses: 1, goalsFor: 3, goalsAgainst: 5, bestRally: 12
   });
 });
 

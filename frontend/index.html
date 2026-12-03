@@ -476,21 +476,41 @@
       <section id="wifiOverlay" class="overlay hidden" aria-labelledby="wifiTitle">
         <div class="menu-card wifi-card">
           <h2 id="wifiTitle" class="overlay-heading">MULTIJUGADOR WI-FI</h2>
-          <p class="wifi-description">Conecta dos dispositivos en la misma red local. Comparte el codigo de sala con el otro jugador.</p>
-          <label class="wifi-label" for="wifiMode">Modo</label>
-          <select id="wifiMode" class="wifi-select">
-            <option value="1v1">1 vs 1 Wi-Fi</option>
-            <option value="coop">2 vs 1 Coop Wi-Fi</option>
-          </select>
-          <label class="wifi-label" for="wifiDifficulty">Dificultad de la IA (Coop)</label>
-          <select id="wifiDifficulty" class="wifi-select">
-            <option value="easy">Facil</option><option value="normal">Normal</option><option value="hard">Dificil</option>
-          </select>
-          <label class="wifi-label" for="wifiProfile">Perfil guardado</label>
-          <select id="wifiProfile" class="wifi-select"></select>
-          <div class="wifi-room-actions">
-            <button id="wifiCreateRoom" type="button" class="primary-cta">Crear sala</button>
-            <div class="wifi-join-row"><input id="wifiRoomCode" class="player-name-input" maxlength="6" placeholder="Codigo" aria-label="Codigo de sala"><button id="wifiJoinRoom" type="button" class="secondary-cta">Unirse</button></div>
+          <div id="wifiHomeScreen" class="wifi-screen">
+            <p class="wifi-description">Conecta dos dispositivos en la misma red local. Elige si quieres crear una sala o unirte a una.</p>
+            <button id="wifiShowHost" type="button" class="primary-cta">Crear una sala</button>
+            <button id="wifiShowJoin" type="button" class="secondary-cta">Unirse a una sala</button>
+          </div>
+          <div id="wifiHostScreen" class="wifi-screen hidden">
+            <button id="wifiHostBack" type="button" class="secondary-cta wifi-back-button">Volver</button>
+            <h3 class="wifi-screen-title">Crear una sala</h3>
+            <label class="wifi-label" for="wifiMode">Modo</label>
+            <select id="wifiMode" class="wifi-select">
+              <option value="1v1">1 vs 1</option>
+              <option value="coop">2 vs IA Coop</option>
+              <option value="custom">Personalizado</option>
+            </select>
+            <div id="wifiDifficultyField">
+              <label class="wifi-label" for="wifiDifficulty">Dificultad de la IA</label>
+              <select id="wifiDifficulty" class="wifi-select">
+                <option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option>
+              </select>
+            </div>
+            <button id="wifiCustomSettings" type="button" class="secondary-cta hidden">Configurar modo personalizado</button>
+            <label class="wifi-label" for="wifiHostProfile">Perfil guardado</label>
+            <select id="wifiHostProfile" class="wifi-select"></select>
+            <button id="wifiCreateRoom" type="button" class="primary-cta wifi-action-button">Crear sala</button>
+          </div>
+          <div id="wifiJoinScreen" class="wifi-screen hidden">
+            <button id="wifiJoinBack" type="button" class="secondary-cta wifi-back-button">Volver</button>
+            <h3 class="wifi-screen-title">Unirse a una sala</h3>
+            <label class="wifi-label" for="wifiJoinProfile">Perfil guardado</label>
+            <select id="wifiJoinProfile" class="wifi-select"></select>
+            <label class="wifi-label" for="wifiRoomCode">Código de sala</label>
+            <div class="wifi-join-row">
+              <input id="wifiRoomCode" class="player-name-input" maxlength="6" placeholder="Código" aria-label="Código de sala">
+              <button id="wifiJoinRoom" type="button" class="secondary-cta">Unirse</button>
+            </div>
           </div>
           <div id="wifiRoomPanel" class="wifi-room-panel hidden">
             <p id="wifiRoomStatus" class="wifi-room-status">Esperando al segundo jugador...</p>

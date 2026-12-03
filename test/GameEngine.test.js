@@ -29,6 +29,30 @@ test('coop paddles retain the difficulty height and server-applied movement', ()
   assert.equal(game.paddles[2].height, 128);
 });
 
+test('custom online paddles use the configured teams and route each network input to its player', () => {
+  const game = new GameEngine({
+    mode: 'custom',
+    difficulty: 'easy',
+    players,
+    customMatch: {
+      spectator: false,
+      leftTeam: [{ type: 'p1', diff: 'easy' }, { type: 'lurk', diff: 'easy' }],
+      rightTeam: [{ type: 'p2', diff: 'easy' }, { type: 'roger', diff: 'easy' }]
+    },
+    onFinish() {}
+  });
+
+  assert.equal(game.paddles.find((paddle) => paddle.networkPlayerIndex === 0).team, 'left');
+  assert.equal(game.paddles.find((paddle) => paddle.networkPlayerIndex === 1).team, 'right');
+  assert.equal(game.paddles.filter((paddle) => paddle.isRogy).length, 8);
+  assert.equal(game.paddles.find((paddle) => paddle.isLurk).height, 208);
+  assert.equal(game.paddles.find((paddle) => paddle.isRoger).height, 121);
+
+  game.setInput(1, { direction: -1, y: null });
+  assert.equal(game.paddles.find((paddle) => paddle.networkPlayerIndex === 1).input.direction, -1);
+  assert.equal(game.paddles.find((paddle) => paddle.networkPlayerIndex === 0).input, undefined);
+});
+
 test('paddle bounce preserves the center-hit launch speed', () => {
   const bounce = getPaddleBounce(
     { x: 100, y: 280, speed: 430 },

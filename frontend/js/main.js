@@ -3227,7 +3227,7 @@ if (lurkAvailable) {
         activePaddles = remoteState.paddles;
         Object.assign(ball, remoteState.ball);
         Object.assign(matchConfig, {
-          mode: snapshot.mode === 'coop' ? '2p_coop' : '2p',
+          mode: snapshot.mode === 'coop' ? '2p_coop' : snapshot.mode === 'custom' ? 'custom' : '2p',
           difficulty: snapshot.difficulty,
           leftScore: snapshot.leftScore,
           rightScore: snapshot.rightScore,
@@ -3238,7 +3238,7 @@ if (lurkAvailable) {
           winScoreLeft: 5,
           winScoreRight: 5,
           isBossMatch: false,
-          isSpectator: false
+          isSpectator: Boolean(matchConfig.customMatch?.spectator)
         });
       }
 
@@ -3257,12 +3257,13 @@ if (lurkAvailable) {
         };
         arenaContainer.style.setProperty('--arena-border-color', networkVisuals.arenaBorderColor);
         matchConfig = {
-          mode: match.mode === 'coop' ? '2p_coop' : '2p',
+          mode: match.mode === 'coop' ? '2p_coop' : match.mode === 'custom' ? 'custom' : '2p',
           difficulty: match.difficulty || 'easy',
+          customMatch: match.customMatch || null,
           winScoreLeft: 5,
           winScoreRight: 5,
           isBossMatch: false,
-          isSpectator: false,
+          isSpectator: Boolean(match.customMatch?.spectator),
           leftScore: 0,
           rightScore: 0,
           rallyHits: 0,
@@ -3282,7 +3283,11 @@ if (lurkAvailable) {
         customMatchOverlay.classList.add('hidden');
         btnPause.disabled = true;
         gameState = 'playing';
-        modeBadge.textContent = match.mode === 'coop' ? '2 vs 1 COOP WI-FI' : '1 vs 1 WI-FI';
+        modeBadge.textContent = match.mode === 'coop'
+          ? '2 vs IA Coop'
+          : match.mode === 'custom'
+            ? 'PERSONALIZADO WI-FI'
+            : '1 vs 1';
         footerHint.textContent = 'Partida Wi-Fi autoritativa. Usa W/S, las flechas, el raton o la pantalla tactil.';
       }
 
@@ -3307,12 +3312,26 @@ if (lurkAvailable) {
         matchConfig.maxRally = result.maxRally;
         matchConfig.maxSpeedMult = result.maxSpeedMult;
         const leftWon = result.winner === 'left';
-        const localWon = matchConfig.mode === '2p_coop' ? leftWon : (networkSlot === 0 ? leftWon : !leftWon);
+        const customMatch = matchConfig.customMatch;
+        const customSlot = networkSlot === 0 ? 'p1' : 'p2';
+        const customSide = customMatch?.leftTeam.some((slot) => slot.type === customSlot)
+          ? 'left'
+          : customMatch?.rightTeam.some((slot) => slot.type === customSlot) ? 'right' : null;
+        const localWon = matchConfig.mode === '2p_coop'
+          ? leftWon
+          : matchConfig.mode === 'custom'
+            ? customSide === 'left' ? leftWon : customSide === 'right' ? !leftWon : false
+            : networkSlot === 0 ? leftWon : !leftWon;
         const player = networkPlayers[networkSlot];
         if (matchConfig.mode === '2p') {
           const winner = networkPlayers[leftWon ? 0 : 1];
           winnerTitle.textContent = `GANA ${winner ? winner.name : 'EL JUGADOR'}`;
           winnerTitle.style.color = winner ? winner.color : '#00f3ff';
+        } else if (matchConfig.mode === 'custom') {
+          winnerTitle.textContent = customMatch?.spectator
+            ? `GANA EQUIPO ${leftWon ? 'IZQUIERDO' : 'DERECHO'}`
+            : localWon ? '¡VICTORIA!' : 'DERROTA';
+          winnerTitle.style.color = localWon ? '#39ff14' : '#ff007f';
         } else {
           winnerTitle.textContent = localWon ? 'VICTORIA COOPERATIVA' : 'DERROTA';
           winnerTitle.style.color = localWon ? '#39ff14' : '#ff007f';
@@ -3332,6 +3351,7 @@ if (lurkAvailable) {
 
       window.PongGameApi = {
         getProfiles: () => ({ settings, statsDB }),
+        openCustomMatch: openCustomMatchModal,
         getMatchVisuals: () => ({
           arenaTheme: 'neon',
           arenaBorderColor: settings.arenaBorderColor,

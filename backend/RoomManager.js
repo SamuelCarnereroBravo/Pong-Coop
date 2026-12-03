@@ -9,6 +9,34 @@ const DEFAULT_ROOM_VISUALS = Object.freeze({
   ballStyle: 'simple'
 });
 
+function normalizeCustomMatch(value) {
+  if (!value || typeof value !== 'object' || typeof value.spectator !== 'boolean') return null;
+  const allowedTypes = new Set(['p1', 'p2', 'ai', 'lurk', 'roger']);
+  const normalizeTeam = (team) => {
+    if (!Array.isArray(team) || team.length < 1 || team.length > 3) return null;
+    const slots = [];
+    for (const slot of team) {
+      if (!slot || !allowedTypes.has(slot.type)) return null;
+      slots.push({ type: slot.type, diff: DIFFICULTIES.has(slot.diff) ? slot.diff : 'easy' });
+    }
+    return slots;
+  };
+  const leftTeam = normalizeTeam(value.leftTeam);
+  const rightTeam = normalizeTeam(value.rightTeam);
+  if (!leftTeam || !rightTeam) return null;
+  const allSlots = [...leftTeam, ...rightTeam];
+  if (allSlots.filter((slot) => slot.type === 'p1').length > 1 ||
+      allSlots.filter((slot) => slot.type === 'p2').length > 1) return null;
+  if (value.spectator) {
+    allSlots.forEach((slot) => {
+      if (slot.type === 'p1' || slot.type === 'p2') slot.type = 'ai';
+    });
+  } else if (!allSlots.some((slot) => slot.type === 'p1') || !allSlots.some((slot) => slot.type === 'p2')) {
+    return null;
+  }
+  return { spectator: value.spectator, leftTeam, rightTeam };
+}
+
 function normalizeProfileName(value) {
   return typeof value === 'string' ? value.trim().toUpperCase().slice(0, 12) : '';
 }
@@ -75,7 +103,11 @@ export default class RoomManager {
 
   async createRoom(socket, payload = {}) {
     if (this.playerRooms.has(socket.id)) return this.fail(socket, 'Ya estás en una sala.');
-    if (!payload || !['1v1', 'coop'].includes(payload.mode)) return this.fail(socket, 'Selecciona un modo Wi-Fi válido.');
+    if (!payload || !['1v1', 'coop', 'custom'].includes(payload.mode)) return this.fail(socket, 'Selecciona un modo Wi-Fi válido.');
+    const customMatch = payload.mode === 'custom' ? normalizeCustomMatch(payload.customMatch) : null;
+    if (payload.mode === 'custom' && !customMatch) {
+      return this.fail(socket, 'Configura los dos jugadores en el modo personalizado o activa el modo espectador.');
+    }
     const difficulty = DIFFICULTIES.has(payload.difficulty) ? payload.difficulty : 'easy';
     const profile = await this.resolveProfile(payload.profileName);
     if (!profile) return this.fail(socket, 'Selecciona un perfil guardado válido.');
@@ -85,6 +117,7 @@ export default class RoomManager {
       code,
       mode: payload.mode,
       difficulty,
+      customMatch,
       visuals: normalizeRoomVisuals(payload.visuals),
       players: [{ socketId: socket.id, profile, ready: false }],
       engine: null,
@@ -95,7 +128,9 @@ export default class RoomManager {
     this.rooms.set(code, room);
     this.playerRooms.set(socket.id, { room, index: 0 });
     socket.join(code);
-    socket.emit('room-created', { code, mode: room.mode, difficulty, slot: 0, players: this.publicPlayers(room) });
+    socket.emit('room-created', {
+      code, mode: room.mode, difficulty, slot: 0, players: this.publicPlayers(room)
+    });
   }
 
   async joinRoom(socket, payload = {}) {
@@ -113,7 +148,9 @@ export default class RoomManager {
     room.players.push({ socketId: socket.id, profile, ready: false });
     this.playerRooms.set(socket.id, { room, index });
     socket.join(code);
-    socket.emit('room-joined', { code, mode: room.mode, difficulty: room.difficulty, slot: index, players: this.publicPlayers(room) });
+    socket.emit('room-joined', {
+      code, mode: room.mode, difficulty: room.difficulty, slot: index, players: this.publicPlayers(room)
+    });
     this.broadcastRoom(room);
   }
 
@@ -151,6 +188,7 @@ export default class RoomManager {
     room.engine = new GameEngine({
       mode: room.mode,
       difficulty: room.difficulty,
+      customMatch: room.customMatch,
       players: room.players.map((player) => player.profile),
       onFinish: (result) => this.finishRoom(room, result)
     });
@@ -158,6 +196,7 @@ export default class RoomManager {
       code: room.code,
       mode: room.mode,
       difficulty: room.difficulty,
+      customMatch: room.customMatch,
       visuals: room.visuals,
       players: this.publicPlayers(room)
     });
@@ -187,8 +226,31 @@ export default class RoomManager {
     room.timer = null;
     try {
       const updatedData = await this.dataStore.update((data) => {
-        const modeKey = room.mode === 'coop' ? '2p_coop' : '2p';
+        const modeKey = room.mode === 'coop' ? '2p_coop' : room.mode === 'custom' ? 'custom' : '2p';
         room.players.forEach((player, index) => {
+          if (room.mode === 'custom') {
+            if (room.customMatch.spectator) return;
+            const playerType = index === 0 ? 'p1' : 'p2';
+            const left = room.customMatch.leftTeam.some((slot) => slot.type === playerType);
+            const right = room.customMatch.rightTeam.some((slot) => slot.type === playerType);
+            if (!left && !right) return;
+            const record = data.statsDB?.[player.profile.name.toUpperCase()];
+            if (!record) return;
+            if (!record.modes) record.modes = {};
+            const defaultBucket = { played: 0, wins: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, bestRally: 0 };
+            if (!record.modes.custom || typeof record.modes.custom.played !== 'number') {
+              record.modes.custom = { ...defaultBucket };
+            }
+            const bucket = record.modes.custom;
+            const won = result.winner === (left ? 'left' : 'right');
+            bucket.played += 1;
+            bucket.wins += won ? 1 : 0;
+            bucket.losses += won ? 0 : 1;
+            bucket.goalsFor += left ? result.leftScore : result.rightScore;
+            bucket.goalsAgainst += left ? result.rightScore : result.leftScore;
+            bucket.bestRally = Math.max(bucket.bestRally || 0, result.maxRally);
+            return;
+          }
           const record = data.statsDB?.[player.profile.name.toUpperCase()];
           if (!record) return;
           if (!record.modes) record.modes = {};
