@@ -110,7 +110,11 @@ async function withApp(browser, initialData, callback) {
 
       contextPrototype.roundRect = function (x, y, width, height, ...rest) {
         const color = String(this.fillStyle).toLowerCase();
-        window.__testPaddleRects.push({ x, y, width, height, color });
+        window.__testPaddleRects.push({
+          x, y, width, height, color,
+          canvasId: this.canvas.id,
+          isPreview: this.canvas.hasAttribute('data-battle-paddle-preview')
+        });
         if (window.__testPaddleRects.length > 12000) {
           window.__testPaddleRects.splice(0, 4000);
         }
@@ -166,6 +170,44 @@ async function getPaddle(page, { color, x, width, height }) {
     }
     return null;
   }, { color: color.toLowerCase(), x, width, height });
+}
+
+async function assertBattlePaddlePreviewMatches(page, previewCanvasId, color, height) {
+  await page.locator('#btnStartGame').click();
+  await page.waitForFunction(({ expectedColor, expectedHeight }) =>
+    window.__testPaddleRects.some((rect) =>
+      rect.canvasId === 'gameCanvas' && !rect.isPreview &&
+      rect.width === 14 && rect.height === expectedHeight && rect.color === expectedColor),
+  { expectedColor: color, expectedHeight: height });
+
+  const traces = await page.evaluate(({ canvasId, expectedColor, expectedHeight }) => {
+    const records = window.__testPaddleRects;
+    const getTrace = (targetCanvasId, isPreview) => {
+      const start = records.findIndex((rect) =>
+        rect.canvasId === targetCanvasId && rect.isPreview === isPreview &&
+        rect.width === 14 && rect.height === expectedHeight && rect.color === expectedColor);
+      if (start < 0) return null;
+      const [first, ...details] = records.slice(start, start + 3);
+      return [first, ...details].map((rect) => ({
+        x: Number((rect.x - first.x).toFixed(4)),
+        y: Number((rect.y - first.y).toFixed(4)),
+        width: rect.width,
+        height: rect.height,
+        color: rect.color
+      }));
+    };
+    return {
+      battle: getTrace('gameCanvas', false),
+      preview: getTrace(canvasId, true)
+    };
+  }, { canvasId: previewCanvasId, expectedColor: color, expectedHeight: height });
+
+  assert.ok(traces.battle);
+  assert.ok(traces.preview);
+  assert.deepEqual(traces.preview, traces.battle);
+
+  await page.locator('#btnMenu').click();
+  await page.locator('#menuOverlay').waitFor({ state: 'visible' });
 }
 
 test('single-player browser workflows', {
@@ -257,6 +299,14 @@ test('single-player browser workflows', {
         assert.match(await cards.first().innerText(), /Pala LURK/);
         assert.match(await cards.first().locator('.profile-gold').innerText(), /0/);
         assert.equal(await cards.first().locator('.profile-paddle-icon.is-lurk').count(), 1);
+        const paddleMiniature = cards.first().locator('#profilePaddlePreview1');
+        assert.equal(await paddleMiniature.getAttribute('data-skin'), 'lurk');
+        await page.waitForFunction(() => window.__testPaddleRects.some((rect) =>
+          rect.canvasId === 'profilePaddlePreview1' && rect.isPreview &&
+          rect.width === 14 && rect.height === 132 && rect.color === '#00f3ff'));
+        const lurkMiniatureDraws = await page.evaluate(() => window.__testPaddleRects.filter((rect) =>
+          rect.canvasId === 'profilePaddlePreview1' && rect.isPreview));
+        assert.ok(lurkMiniatureDraws.length >= 3);
         assert.equal(await cards.first().locator('.profile-achievements svg').count(), 2);
         assert.equal(
           await cards.first().locator('.profile-achievements [title*="LURK derrotado legítimamente"] svg')
@@ -285,6 +335,22 @@ test('single-player browser workflows', {
         assert.notEqual(profileStyle.detailJustification, 'space-between');
         assert.ok(profileStyle.detailColumnGap <= 12);
 
+        await page.locator('#btnOpenSettings').click();
+        await page.locator('[data-settings-tab="paddle"]').click();
+        assert.equal(await page.locator('[data-paddle="roger"] .paddle-choice-preview').count(), 1);
+        assert.equal(await page.locator('[data-paddle="roger"]').innerText(), 'ROGER / ROGY');
+        assert.equal(
+          await page.locator('[data-paddle="roger"] .paddle-choice-preview')
+            .getAttribute('data-color'),
+          '#00f3ff'
+        );
+        assert.equal(await page.locator('#paddleChoicePreview-lurk').getAttribute('data-skin'), 'lurk');
+        assert.equal(await page.locator('#settingsPaddlePreview').getAttribute('data-skin'), 'lurk');
+        assert.ok(await page.locator('#paddleChoicePreview-lurk').evaluate((canvas) => canvas.width > 0 && canvas.height > 0));
+        assert.ok(await page.locator('#settingsPaddlePreview').evaluate((canvas) => canvas.width > 0 && canvas.height > 0));
+        await page.locator('#btnCancelSettings').click();
+        await assertBattlePaddlePreviewMatches(page, 'profilePaddlePreview1', '#00f3ff', 132);
+
         const layout = await page.evaluate(() => ({
           profileBottom: document.querySelector('#menuProfileHeader').getBoundingClientRect().bottom,
           menuTop: document.querySelector('#menuOverlay > .menu-card').getBoundingClientRect().top
@@ -310,8 +376,50 @@ test('single-player browser workflows', {
       });
     });
 
+    await t.test('preview de ROGER reutiliza el renderizado de batalla', async () => {
+      const initialData = createGameData();
+      initialData.settings.p1Color = '#a855f7';
+      initialData.settings.p1RogerSkin = true;
+      initialData.statsDB.ROOKIE.rogerStatus = 'legit';
+      initialData.statsDB.ROOKIE.rogerUnlocked = true;
+      initialData.statsDB.ROOKIE.rogerSkin = true;
+
+      await withApp(browser, initialData, async (page) => {
+        const miniature = page.locator('.profile-paddle-icon.is-roger');
+        assert.equal(await miniature.count(), 1);
+        assert.equal(await page.locator('#profilePaddlePreview1').getAttribute('data-skin'), 'roger');
+        await page.waitForFunction(() => window.__testPaddleRects.some((rect) =>
+          rect.canvasId === 'profilePaddlePreview1' && rect.isPreview &&
+          rect.width === 14 && rect.height === 132 && rect.color === '#a855f7'));
+        const miniatureDraws = await page.evaluate(() => window.__testPaddleRects.filter((rect) =>
+          rect.canvasId === 'profilePaddlePreview1' && rect.isPreview));
+        assert.ok(miniatureDraws.some((rect) =>
+          rect.width === 9.2 && rect.height === 122 && rect.color === 'rgba(14, 6, 32, 0.76)'));
+        await assertBattlePaddlePreviewMatches(page, 'profilePaddlePreview1', '#a855f7', 132);
+
+        await page.locator('#btnOpenSettings').click();
+        await page.locator('[data-settings-tab="paddle"]').click();
+        const settingsPreview = page.locator('#settingsPaddlePreview');
+        assert.equal(await settingsPreview.getAttribute('data-skin'), 'roger');
+        assert.equal(await settingsPreview.getAttribute('data-color'), '#a855f7');
+        assert.equal(
+          await page.locator('#paddleChoicePreview-roger').getAttribute('data-color'),
+          '#a855f7'
+        );
+        assert.ok(await settingsPreview.evaluate((canvas) => canvas.width > 0 && canvas.height > 0));
+        assert.ok(await page.locator('#paddleChoicePreview-roger').evaluate((canvas) => canvas.width > 0 && canvas.height > 0));
+        await page.waitForFunction(() => window.__testPaddleRects.some((rect) =>
+          rect.canvasId === 'settingsPaddlePreview' && rect.isPreview &&
+          rect.width === 14 && rect.height === 132 && rect.color === '#a855f7'));
+        await page.locator('#btnCancelSettings').click();
+        await assertBattlePaddlePreviewMatches(page, 'settingsPaddlePreview', '#a855f7', 132);
+      });
+    });
+
     await t.test('perfil bloqueado no equipa exclusivas; guardar y cancelar ajustes', async () => {
-      await withApp(browser, createGameData(), async (page, server) => {
+      const initialData = createGameData();
+      initialData.settings.arenaBorderColor = '#123abc';
+      await withApp(browser, initialData, async (page, server) => {
         await page.locator('#btnOpenSettings').click();
         const previewBounds = await page.locator('#settingsMatchPreview').boundingBox();
         assert.ok(previewBounds.width >= 300);
@@ -364,33 +472,21 @@ test('single-player browser workflows', {
         await page.locator('[data-settings-tab="arena"]').click();
         assert.equal(await page.locator('#arenaChoices [data-arena]').count(), 1);
         await page.locator('#arenaChoices [data-arena="neon"]').click();
-        await page.locator('#arenaBorderInput').evaluate((input) => {
-          input.value = '#123abc';
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        assert.equal(await page.locator('#arenaBorderChoices [data-arena-border]').count(), 1);
+        assert.equal(await page.locator('#arenaBorderChoices input[type="color"]').count(), 0);
+        await page.locator('#arenaBorderChoices [data-arena-border="#00f3ff"]').click();
         await page.locator('[data-settings-tab="ball"]').click();
         assert.equal(await page.locator('[data-ball-style]').count(), 1);
         assert.equal(await page.locator('#ballChoices [data-ball-style="simple"]').getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('#ballChoices input[type="color"]').count(), 0);
         await page.locator('#btnCloseSettings').click();
-        await page.waitForFunction(async () => {
-          const response = await fetch('/api/datos');
-          const data = await response.json();
-          return data.settings.p1Name === 'VETERAN' &&
-            data.settings.p2Name === 'VETERAN 2' &&
-            data.settings.p1Color === '#dc143c' &&
-            data.settings.p1LurkSkin === true &&
-            data.settings.p1RogerSkin === false &&
-            data.settings.arenaTheme === 'neon' &&
-            data.settings.arenaBorderColor === '#123abc' &&
-            data.settings.ballStyle === 'simple';
-        });
+        await page.waitForFunction(() => document.getElementById('toastMsg').textContent === 'Configuración guardada');
 
         const stored = await (await fetch(`${server.baseUrl}/api/datos`)).json();
         assert.equal(stored.settings.p1Name, 'VETERAN');
         assert.equal(stored.settings.p2Name, 'VETERAN 2');
         assert.equal(stored.settings.arenaTheme, 'neon');
-        assert.equal(stored.settings.arenaBorderColor, '#123abc');
+        assert.equal(stored.settings.arenaBorderColor, '#00f3ff');
         assert.equal(stored.settings.ballStyle, 'simple');
         assert.equal(stored.statsDB.VETERAN.lurkSkin, true);
         assert.equal(stored.statsDB.VETERAN.rogerSkin, false);
@@ -400,6 +496,7 @@ test('single-player browser workflows', {
         assert.notEqual(stored.statsDB.VETERAN.friendCode, stored.statsDB['VETERAN 2'].friendCode);
         assert.equal(stored.statsDB.VETERAN.description, 'Juego en equipo');
 
+        assert.equal(await page.locator('#settingsOverlay').getAttribute('class').then((className) => className.includes('hidden')), true);
         await page.locator('#btnOpenSettings').click();
         await page.locator('[data-settings-tab="color"]').click();
         await page.locator('#swatchesP1 [data-hex="#39ff14"]').click();

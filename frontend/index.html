@@ -337,10 +337,8 @@
               <div class="settings-pane" data-settings-pane="arena">
                 <p class="settings-help">Elige el ambiente de la arena. La vista previa se actualiza al instante.</p>
                 <div id="arenaChoices" class="settings-choice-grid"></div>
-                <label class="settings-field arena-border-control">
-                  <span>Color del borde de la arena</span>
-                  <input type="color" id="arenaBorderInput" value="#00f3ff" />
-                </label>
+                <p class="settings-help arena-border-heading">Color del borde</p>
+                <div id="arenaBorderChoices" class="settings-choice-grid"></div>
               </div>
 
               <div class="settings-pane" data-settings-pane="ball">
@@ -363,7 +361,17 @@
                   <div class="preview-score"><span>03</span><i></i><span>02</span></div>
                   <div class="preview-center-line"></div>
                   <div class="preview-center-ring"></div>
-                  <div class="preview-paddle preview-paddle-left"></div>
+                  <canvas
+                    id="settingsPaddlePreview"
+                    class="preview-paddle preview-paddle-left battle-paddle-preview"
+                    data-battle-paddle-preview
+                    data-skin="classic"
+                    data-color="#00f3ff"
+                    data-team="left"
+                    data-preview-scale="0.5"
+                    data-preview-position="settings"
+                    aria-label="Vista previa de la pala del jugador"
+                  ></canvas>
                   <div class="preview-paddle preview-paddle-right"></div>
                   <div class="preview-ball-trail"></div>
                   <div class="preview-ball"></div>

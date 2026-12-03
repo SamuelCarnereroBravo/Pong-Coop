@@ -98,9 +98,10 @@ import {
       const btnRemoveAvatar = document.getElementById('btnRemoveAvatar');
       const paddleChoices = document.getElementById('paddleChoices');
       const arenaChoices = document.getElementById('arenaChoices');
-      const arenaBorderInput = document.getElementById('arenaBorderInput');
+      const arenaBorderChoices = document.getElementById('arenaBorderChoices');
       const ballChoices = document.getElementById('ballChoices');
       const settingsMatchPreview = document.getElementById('settingsMatchPreview');
+      const settingsPreviewPaddle = settingsMatchPreview.querySelector('[data-battle-paddle-preview]');
       const settingsPreviewCaption = document.getElementById('settingsPreviewCaption');
       const settingsAvatarP1 = document.getElementById('settingsAvatarP1');
       const settingsAvatarP2 = document.getElementById('settingsAvatarP2');
@@ -265,7 +266,7 @@ import {
         if (!parsed || typeof parsed !== 'object') return;
         settings = Object.assign({}, settings, parsed);
         settings.arenaTheme = 'neon';
-        if (!/^#[\da-f]{6}$/i.test(settings.arenaBorderColor || '')) settings.arenaBorderColor = '#00f3ff';
+        settings.arenaBorderColor = normalizeArenaBorderColor(settings.arenaBorderColor);
         settings.ballStyle = 'simple';
         settings.ballColor = '#ffffff';
         settings.trailColor = '#00f3ff';
@@ -481,19 +482,35 @@ import {
         const p1Prof = ensurePlayerProfile(settings.p1Name, settings.p1Color);
         const p2Prof = ensurePlayerProfile(settings.p2Name, settings.p2Color);
         const activePlayerNumbers = new Set();
-        if (settings.mode === '2p_coop' || settings.mode === '2p') {
+        const playerTeams = new Map();
+        if (settings.mode === '2p_coop') {
           activePlayerNumbers.add(1);
           activePlayerNumbers.add(2);
+          playerTeams.set(1, 'left');
+          playerTeams.set(2, 'left');
+        } else if (settings.mode === '2p') {
+          activePlayerNumbers.add(1);
+          activePlayerNumbers.add(2);
+          playerTeams.set(1, 'left');
+          playerTeams.set(2, 'right');
         } else if (settings.mode === 'custom') {
           const customMatch = settings.customMatch || {};
           if (!customMatch.spectator) {
-            [...(customMatch.leftTeam || []), ...(customMatch.rightTeam || [])].forEach((slot) => {
-              if (slot.type === 'p1') activePlayerNumbers.add(1);
-              if (slot.type === 'p2') activePlayerNumbers.add(2);
+            [
+              { side: 'left', slots: customMatch.leftTeam || [] },
+              { side: 'right', slots: customMatch.rightTeam || [] }
+            ].forEach(({ side, slots }) => {
+              slots.forEach((slot) => {
+                const playerNumber = slot.type === 'p1' ? 1 : slot.type === 'p2' ? 2 : null;
+                if (playerNumber === null) return;
+                activePlayerNumbers.add(playerNumber);
+                if (!playerTeams.has(playerNumber)) playerTeams.set(playerNumber, side);
+              });
             });
           }
         } else {
           activePlayerNumbers.add(1);
+          playerTeams.set(1, 'left');
         }
 
         const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -508,12 +525,16 @@ import {
           const colorName = PROFILE_COLOR_NAMES.get(safeColor.toLowerCase()) || 'Personalizado';
           const safeName = escapeHTML(profile.name);
           const skin = lurkSkin ? 'LURK' : rogerSkin ? 'ROGER' : 'CLÁSICA';
+          const skinId = lurkSkin ? 'lurk' : rogerSkin ? 'roger' : 'classic';
           const skinClass = lurkSkin ? 'is-lurk' : rogerSkin ? 'is-roger' : '';
+          const team = playerTeams.get(playerNumber) || 'left';
           const gold = Number.isFinite(profile.gold) ? Math.max(0, Math.floor(profile.gold)) : 0;
           return `
             <article class="player-profile-card" style="--profile-color:${safeColor}" data-profile-player="${playerNumber}">
               <div class="profile-card-main">
-                <span class="profile-paddle-icon ${skinClass}" aria-hidden="true"></span>
+                <span class="profile-paddle-icon ${skinClass}" aria-hidden="true">
+                  <canvas id="profilePaddlePreview${playerNumber}" class="profile-paddle-canvas battle-paddle-preview" data-battle-paddle-preview data-skin="${skinId}" data-color="${safeColor}" data-team="${team}" data-preview-height="30"></canvas>
+                </span>
                 <div class="profile-card-identity">
                   <span class="profile-player-role">JUGADOR ${playerNumber}</span>
                   <div class="profile-name-row">
@@ -552,6 +573,7 @@ import {
         playersPreviewBar.innerHTML = profiles.length
           ? profiles.join('')
           : '<div class="profile-empty-state">Sin perfiles humanos activos en esta partida</div>';
+        refreshPaddlePreviewCanvases();
       }
 
       function describeCustomSlot(slot) {
@@ -748,6 +770,14 @@ import {
       const arenaOptions = [
         { id: 'neon', name: 'Clásico', description: 'La arena original', background: '#080d1a', accent: '#00f3ff', grid: 'rgba(56, 189, 248, 0.04)', ring: 'rgba(0, 243, 255, 0.12)' }
       ];
+      const arenaBorderOptions = [
+        { id: 'classic-cyan', name: 'Cian clásico', color: '#00f3ff', unlocked: true }
+      ];
+
+      function normalizeArenaBorderColor(color) {
+        return arenaBorderOptions.find((option) => option.unlocked && option.color === color)?.color
+          || arenaBorderOptions[0].color;
+      }
 
       function generateFriendCode(usedCodes = new Set()) {
         let friendCode;
@@ -881,14 +911,13 @@ import {
           p1RogerSkin: settings.p1RogerSkin,
           p2RogerSkin: settings.p2RogerSkin,
           arenaTheme: settings.arenaTheme || 'neon',
-          arenaBorderColor: settings.arenaBorderColor || '#00f3ff',
+          arenaBorderColor: normalizeArenaBorderColor(settings.arenaBorderColor),
           ballStyle: 'simple',
           p1Profile: getProfileDetails(settings.p1Name),
           p2Profile: getProfileDetails(settings.p2Name)
         };
         selectedSettingsPlayer = 1;
         setSettingsTab('profile');
-        arenaBorderInput.value = draftSettings.arenaBorderColor;
         updateAvatarElement(settingsAvatarP1, draftSettings.p1Profile.avatar, draftSettings.p1Name, 'J1');
         updateAvatarElement(settingsAvatarP2, draftSettings.p2Profile.avatar, draftSettings.p2Name, 'J2');
         setActiveSettingsPlayer(1, false);
@@ -968,19 +997,23 @@ import {
       function renderPaddleChoices() {
         const playerNum = selectedSettingsPlayer;
         const name = draftSettings[getSettingsNameKey()];
+        const color = draftSettings[`p${playerNum}Color`];
         const lurkUnlocked = hasPlayerDefeatedLurk(name);
         const rogerUnlocked = hasPlayerDefeatedRoger(name);
         const selected = draftSettings[`p${playerNum}LurkSkin`] ? 'lurk'
           : draftSettings[`p${playerNum}RogerSkin`] ? 'roger' : 'classic';
         const options = [
-          { id: 'classic', name: 'Clásica', unlocked: true, style: 'classic' },
-          { id: 'roger', name: 'ROGER', unlocked: rogerUnlocked, style: 'roger' },
-          { id: 'lurk', name: 'LURK', unlocked: lurkUnlocked, style: 'lurk' }
+          { id: 'classic', name: 'Clásica', unlocked: true },
+          { id: 'roger', name: 'ROGER', unlocked: rogerUnlocked },
+          { id: 'lurk', name: 'LURK', unlocked: lurkUnlocked }
         ];
         paddleChoices.innerHTML = options.map((option) => {
           const locked = !option.unlocked;
-          return `<button type="button" class="settings-choice-card ${selected === option.id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-paddle="${option.id}" ${locked ? 'disabled title="Derrota a ${option.id.toUpperCase()} sin Debug para desbloquear esta pala"' : ''}><span class="paddle-choice-preview ${option.style}"></span><span>${option.name}</span>${locked ? '<b aria-hidden="true">🔒</b>' : ''}</button>`;
+          const preview = `<canvas id="paddleChoicePreview-${option.id}" class="paddle-choice-preview battle-paddle-preview" data-battle-paddle-preview data-skin="${option.id}" data-color="${color}" data-team="left" data-preview-height="34" aria-hidden="true"></canvas>`;
+          const label = option.id === 'roger' ? 'ROGER / ROGY' : option.name;
+          return `<button type="button" class="settings-choice-card ${selected === option.id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-paddle="${option.id}" ${locked ? 'disabled title="Derrota a ${option.id.toUpperCase()} sin Debug para desbloquear esta pala"' : ''}>${preview}<span>${label}</span>${locked ? '<b aria-hidden="true">🔒</b>' : ''}</button>`;
         }).join('');
+        refreshPaddlePreviewCanvases();
       }
 
       function renderArenaChoices() {
@@ -993,6 +1026,14 @@ import {
         `).join('');
       }
 
+      function renderArenaBorderChoices() {
+        const selectedColor = normalizeArenaBorderColor(draftSettings.arenaBorderColor);
+        arenaBorderChoices.innerHTML = arenaBorderOptions.map((option) => {
+          const locked = !option.unlocked;
+          return `<button type="button" class="settings-choice-card arena-border-choice ${selectedColor === option.color ? 'selected' : ''} ${locked ? 'locked' : ''}" data-arena-border="${option.color}" ${locked ? 'disabled title="Este color se desbloqueará más adelante"' : ''}><span class="arena-border-swatch" style="--border-choice-color:${option.color}"></span><span>${option.name}</span>${locked ? '<b aria-hidden="true">🔒</b>' : ''}</button>`;
+        }).join('');
+      }
+
       function renderSettingsPreview() {
         const playerNum = selectedSettingsPlayer;
         const name = draftSettings[getSettingsNameKey()];
@@ -1001,11 +1042,13 @@ import {
           : draftSettings[`p${playerNum}RogerSkin`] ? 'roger' : 'classic';
         const arena = arenaOptions.find((option) => option.id === draftSettings.arenaTheme) || arenaOptions[0];
         settingsMatchPreview.dataset.arena = arena.id;
-        settingsMatchPreview.style.setProperty('--preview-paddle-color', color);
+        draftSettings.arenaBorderColor = normalizeArenaBorderColor(draftSettings.arenaBorderColor);
         settingsMatchPreview.style.setProperty('--preview-border-color', draftSettings.arenaBorderColor);
         settingsMatchPreview.style.setProperty('--preview-ball-color', '#ffffff');
         settingsMatchPreview.style.setProperty('--preview-trail-color', '#00f3ff');
         settingsMatchPreview.dataset.paddle = paddle;
+        settingsPreviewPaddle.dataset.skin = paddle;
+        settingsPreviewPaddle.dataset.color = color;
         settingsMatchPreview.querySelector('.preview-name-left').textContent = name || `JUGADOR ${playerNum}`;
         settingsPreviewCaption.textContent = `Pala ${paddle === 'classic' ? 'clásica' : paddle.toUpperCase()} · Arena ${arena.name}`;
         updateAvatarElement(settingsAvatarP1, draftSettings.p1Profile.avatar, draftSettings.p1Name, 'J1');
@@ -1015,6 +1058,7 @@ import {
           const playerName = draftSettings[`p${number}Name`] || `JUGADOR ${number}`;
           button.querySelector('span:last-child').textContent = playerName;
         });
+        refreshPaddlePreviewCanvases();
       }
 
       function renderSettingsDraft() {
@@ -1022,8 +1066,8 @@ import {
         buildSwatchesForPlayer();
         renderPaddleChoices();
         renderArenaChoices();
+        renderArenaBorderChoices();
         draftSettings.ballStyle = 'simple';
-        arenaBorderInput.value = draftSettings.arenaBorderColor;
         renderSettingsPreview();
       }
 
@@ -1080,8 +1124,7 @@ import {
         settings.p1RogerSkin = finalP1RogerSkin;
         settings.p2RogerSkin = finalP2RogerSkin;
         settings.arenaTheme = 'neon';
-        settings.arenaBorderColor = /^#[\da-f]{6}$/i.test(draftSettings.arenaBorderColor)
-          ? draftSettings.arenaBorderColor : '#00f3ff';
+        settings.arenaBorderColor = normalizeArenaBorderColor(draftSettings.arenaBorderColor);
         settings.ballStyle = 'simple';
         settings.ballColor = '#ffffff';
         settings.trailColor = '#00f3ff';
@@ -2282,7 +2325,8 @@ if (lurkAvailable) {
         ctx.stroke();
       }
 
-      function drawPaddle(p) {
+      function drawPaddle(p, targetContext = ctx) {
+        const ctx = targetContext;
         ctx.save();
         const glowBoost = p.hitGlow * 22;
         ctx.shadowColor = p.hitGlow > 0.15 ? '#ffffff' : p.color;
@@ -2527,6 +2571,57 @@ if (lurkAvailable) {
         ctx.restore();
       }
 
+      function refreshPaddlePreviewCanvases() {
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        const previewMargin = 28;
+        const previewHeight = HUMAN_PADDLE_SIZES[settings.difficulty] || 118;
+
+        document.querySelectorAll('[data-battle-paddle-preview]').forEach((preview) => {
+          const paddle = {
+            x: previewMargin,
+            y: previewMargin,
+            width: 14,
+            height: previewHeight,
+            color: preview.dataset.color,
+            team: preview.dataset.team || 'left',
+            hitGlow: 0,
+            hasLurkSkin: preview.dataset.skin === 'lurk',
+            hasRogerSkin: preview.dataset.skin === 'roger',
+            isLurk: false,
+            isRoger: false,
+            isRogy: false
+          };
+          const logicalWidth = paddle.width + previewMargin * 2;
+          const logicalHeight = paddle.height + previewMargin * 2;
+          const backingWidth = Math.ceil(logicalWidth * pixelRatio);
+          const backingHeight = Math.ceil(logicalHeight * pixelRatio);
+          if (preview.width !== backingWidth) preview.width = backingWidth;
+          if (preview.height !== backingHeight) preview.height = backingHeight;
+
+          const previewContext = preview.getContext('2d');
+          if (!previewContext) throw new Error('No se pudo crear el contexto de la preview de pala');
+          previewContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+          previewContext.clearRect(0, 0, logicalWidth, logicalHeight);
+          drawPaddle(paddle, previewContext);
+
+          const requestedHeight = Number(preview.dataset.previewHeight);
+          const scale = Number.isFinite(requestedHeight) && requestedHeight > 0
+            ? requestedHeight / paddle.height
+            : Number(preview.dataset.previewScale);
+          if (!Number.isFinite(scale) || scale <= 0) {
+            throw new Error('La escala de la preview de pala no es válida');
+          }
+          preview.style.width = `${logicalWidth * scale}px`;
+          preview.style.height = `${logicalHeight * scale}px`;
+
+          if (preview.dataset.previewPosition === 'settings') {
+            preview.style.left = `calc(7% - ${previewMargin * scale}px)`;
+            preview.style.top = '50%';
+            preview.style.transform = 'translateY(-50%)';
+          }
+        });
+      }
+
       function drawBall() {
         const visuals = networkVisuals || settings;
         // Estela de la pelota
@@ -2628,7 +2723,7 @@ if (lurkAvailable) {
         drawCourt();
         drawHUD();
 
-        activePaddles.forEach(drawPaddle);
+        activePaddles.forEach((paddle) => drawPaddle(paddle));
         drawBall();
         drawServeCountdown();
 
@@ -2680,6 +2775,7 @@ if (lurkAvailable) {
         }
 
         renderFrame();
+        refreshPaddlePreviewCanvases();
         requestAnimationFrame(gameLoop);
       }
 
@@ -2837,10 +2933,11 @@ if (lurkAvailable) {
           renderSettingsDraft();
         });
 
-        arenaBorderInput.addEventListener('input', () => {
-          if (!draftSettings) return;
-          draftSettings.arenaBorderColor = arenaBorderInput.value;
-          settingsMatchPreview.style.setProperty('--preview-border-color', arenaBorderInput.value);
+        arenaBorderChoices.addEventListener('click', (event) => {
+          const choice = event.target.closest('[data-arena-border]');
+          if (!choice || choice.disabled || !draftSettings) return;
+          draftSettings.arenaBorderColor = choice.dataset.arenaBorder;
+          renderSettingsDraft();
         });
         btnCopyFriendCode.addEventListener('click', async () => {
           const friendCode = profileFriendCodeInput.value;
