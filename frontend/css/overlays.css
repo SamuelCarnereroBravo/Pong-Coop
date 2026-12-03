@@ -1,4 +1,4 @@
-.wifi-menu-entry {
+.multiplayer-menu-entry {
   width: 100%;
   margin-top: 0.6rem;
   justify-content: center;
@@ -6,29 +6,29 @@
   color: var(--cyan-neon);
 }
 
-.wifi-card {
+.multiplayer-card {
   max-width: 520px;
   max-height: min(88dvh, 760px);
   overflow-y: auto;
 }
 
-.wifi-description {
+.multiplayer-description {
   margin: 0.55rem 0 0.8rem;
   color: var(--text-muted);
   font-size: 0.78rem;
   line-height: 1.5;
 }
 
-.wifi-screen.hidden {
+.multiplayer-screen.hidden {
   display: none !important;
 }
 
-#wifiDifficultyField.hidden,
-#wifiCustomSettings.hidden {
+#multiplayerDifficultyField.hidden,
+#multiplayerCustomSettings.hidden {
   display: none !important;
 }
 
-.wifi-screen-title {
+.multiplayer-screen-title {
   margin: 0.2rem 0 0.55rem;
   color: var(--cyan-neon);
   font-family: var(--font-display);
@@ -36,24 +36,24 @@
   text-align: center;
 }
 
-.wifi-back-button {
+.multiplayer-back-button {
   width: 100%;
   margin: 0 0 0.55rem;
 }
 
-.wifi-action-button {
+.multiplayer-action-button {
   margin-top: 0.85rem;
 }
 
-#wifiHomeScreen > .secondary-cta,
-#wifiHomeScreen > .primary-cta,
-#wifiCustomSettings {
+#multiplayerHomeScreen > .secondary-cta,
+#multiplayerHomeScreen > .primary-cta,
+#multiplayerCustomSettings {
   width: 100%;
   margin: 0.55rem 0 0;
   justify-content: center;
 }
 
-.wifi-label {
+.multiplayer-label {
   display: block;
   margin: 0.6rem 0 0.3rem;
   color: var(--text-main);
@@ -61,7 +61,7 @@
   font-weight: 700;
 }
 
-.wifi-select {
+.multiplayer-select {
   width: 100%;
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--border-subtle);
@@ -71,24 +71,24 @@
   font: inherit;
 }
 
-.wifi-room-actions {
+.multiplayer-room-actions {
   display: grid;
   gap: 0.55rem;
   margin-top: 0.85rem;
 }
 
-.wifi-join-row {
+.multiplayer-join-row {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
 }
 
-.wifi-join-row .secondary-cta {
+.multiplayer-join-row .secondary-cta {
   margin: 0;
   min-width: 110px;
 }
 
-.wifi-room-panel {
+.multiplayer-room-panel {
   margin-top: 0.9rem;
   padding: 0.8rem;
   border: 1px solid rgba(0, 243, 255, 0.28);
@@ -96,19 +96,19 @@
   background: rgba(5, 8, 17, 0.72);
 }
 
-.wifi-room-panel.hidden,
-.wifi-room-actions.hidden {
+.multiplayer-room-panel.hidden,
+.multiplayer-room-actions.hidden {
   display: none !important;
 }
 
-.wifi-room-status,
-.wifi-room-code-label {
+.multiplayer-room-status,
+.multiplayer-room-code-label {
   color: var(--text-muted);
   font-size: 0.74rem;
   text-align: center;
 }
 
-.wifi-room-code {
+.multiplayer-room-code {
   display: block;
   margin: 0.2rem 0 0.65rem;
   color: var(--cyan-neon);
@@ -119,13 +119,13 @@
   text-shadow: 0 0 12px rgba(0, 243, 255, 0.42);
 }
 
-.wifi-players {
+.multiplayer-players {
   display: grid;
   gap: 0.4rem;
   margin-bottom: 0.7rem;
 }
 
-.wifi-player {
+.multiplayer-player {
   display: grid;
   grid-template-columns: 12px 1fr auto;
   align-items: center;
@@ -137,24 +137,24 @@
   font-size: 0.74rem;
 }
 
-.wifi-player-color {
+.multiplayer-player-color {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   box-shadow: 0 0 8px currentColor;
 }
 
-.wifi-player-ready {
+.multiplayer-player-ready {
   color: var(--text-muted);
   font-size: 0.6rem;
   font-weight: 800;
 }
 
-.wifi-player-ready.is-ready {
+.multiplayer-player-ready.is-ready {
   color: var(--lime-neon);
 }
 
-.wifi-error {
+.multiplayer-error {
   min-height: 1.2rem;
   margin: 0.45rem 0;
   color: #fda4af;
@@ -162,7 +162,7 @@
   text-align: center;
 }
 
-.wifi-card > .secondary-cta {
+.multiplayer-card > .secondary-cta {
   margin-top: 0.4rem;
 }
 
@@ -363,7 +363,7 @@
 }
 
 @media (max-width: 520px) {
-  .wifi-card {
+  .multiplayer-card {
     width: calc(100vw - 28px);
     padding: 0.9rem;
   }

@@ -8,7 +8,7 @@ Pong con modos para jugar en solitario, en local y con otras personas a través 
 2. En la carpeta del proyecto, ejecuta `npm install`.
 3. Ejecuta `npm start` y abre en el navegador la dirección que muestra el servidor.
 
-Para jugar por Wi-Fi, conecta ambos dispositivos a la misma red local y usa el código de sala.
+Para jugar en multijugador, conecta ambos dispositivos a la misma red local y usa el código de sala.
 
 ## Guías
 
@@ -19,5 +19,5 @@ Para jugar por Wi-Fi, conecta ambos dispositivos a la misma red local y usa el c
 ## Resumen
 
 - **Frontend:** interfaz y partidas locales.
-- **Backend:** servidor, salas Wi-Fi y simulación de las partidas en red.
+- **Backend:** servidor, salas multijugador y simulación de las partidas en red.
 - **Shared:** reglas físicas y constantes compartidas por cliente y servidor.

@@ -1213,9 +1213,9 @@ import {
         modeBadge.textContent = match.mode === 'coop'
           ? '2 vs IA Coop'
           : match.mode === 'custom'
-            ? 'PERSONALIZADO WI-FI'
+            ? 'PERSONALIZADO MULTIJUGADOR'
             : '1 vs 1';
-        footerHint.textContent = 'Partida Wi-Fi autoritativa. Usa W/S, las flechas, el raton o la pantalla tactil.';
+        footerHint.textContent = 'Partida multijugador en red local. Usa W/S, las flechas, el raton o la pantalla tactil.';
       }
 
       function handleNetworkEvents(events = []) {

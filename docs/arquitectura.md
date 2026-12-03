@@ -3,12 +3,12 @@
 ## Fronteras principales
 
 - `frontend/`: página, estilos e interfaz que se ejecutan en el navegador.
-- `backend/`: servidor HTTP, persistencia y partidas multijugador por Wi-Fi.
+- `backend/`: servidor HTTP, persistencia y partidas multijugador en red local.
 - `shared/`: constantes y reglas físicas que comparten el navegador y el servidor.
 - `data/`: datos persistidos, incluidos ajustes y perfiles.
 - `test/`: pruebas automatizadas.
 
-El motor local se ejecuta en el navegador; el motor de las partidas Wi-Fi se ejecuta en el servidor. No son el mismo motor. Mantén en `shared/` únicamente las reglas que necesiten ambos lados.
+El motor local se ejecuta en el navegador; el motor de las partidas multijugador en red local se ejecuta en el servidor. No son el mismo motor. Mantén en `shared/` únicamente las reglas que necesiten ambos lados.
 
 ## Dónde cambiar cada aspecto
 
@@ -24,12 +24,12 @@ El motor local se ejecuta en el navegador; el motor de las partidas Wi-Fi se eje
 - **Configuración y perfiles:** `frontend/js/ui/settingsScreen.js`.
 - **Estadísticas y confirmación de borrado de perfiles:** `frontend/js/ui/statsScreen.js`.
 - **Configuración del modo personalizado:** `frontend/js/ui/customMatchScreen.js`.
-- **Simulación de partidas Wi-Fi:** `backend/GameEngine.js`.
+- **Simulación de partidas multijugador:** `backend/GameEngine.js`.
 - **Creación, unión y cierre de salas:** `backend/RoomManager.js`.
 - **Arranque HTTP, API y almacenamiento JSON:** `backend/server.js`.
 - **Composición, ciclo de vida y coordinación de partidas locales:** `frontend/js/main.js`. Conecta el estado del juego con los módulos de `frontend/js/game/` y las pantallas de `frontend/js/ui/`.
 - **Renderizado del canvas:** `frontend/js/game/canvasRenderer.js`; **controles de juego:** `frontend/js/game/inputController.js`; **construcción de palas y consultas de partida:** `frontend/js/game/localMatch.js`.
-- **Comunicación del navegador con las salas Wi-Fi:** `frontend/js/network.js`.
+- **Comunicación del navegador con las salas multijugador:** `frontend/js/network.js`.
 - **Datos actuales:** `data/pong_datos.json`.
 
 ## Organización por carpetas

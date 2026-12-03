@@ -1,4 +1,4 @@
-import { bindWifiMenuEntry } from './ui/menuUI.js';
+import { bindMultiplayerMenuEntry } from './ui/menuUI.js';
 import { populateProfilePicker } from './ui/settingsUI.js';
 import { applyNetworkStats } from './ui/statsUI.js';
 import { renderLobbyPlayers } from './ui/customMatchUI.js';
@@ -10,30 +10,30 @@ export function initializeNetwork(gameApi) {
   }
 
   const socket = window.io();
-  const overlay = document.getElementById('wifiOverlay');
+  const overlay = document.getElementById('multiplayerOverlay');
   const menuOverlay = document.getElementById('menuOverlay');
-  const homeScreen = document.getElementById('wifiHomeScreen');
-  const hostScreen = document.getElementById('wifiHostScreen');
-  const joinScreen = document.getElementById('wifiJoinScreen');
-  const modeSelect = document.getElementById('wifiMode');
-  const difficultySelect = document.getElementById('wifiDifficulty');
-  const difficultyField = document.getElementById('wifiDifficultyField');
-  const customSettingsButton = document.getElementById('wifiCustomSettings');
-  const hostProfileSelect = document.getElementById('wifiHostProfile');
-  const joinProfileSelect = document.getElementById('wifiJoinProfile');
-  const roomCodeInput = document.getElementById('wifiRoomCode');
-  const roomCodeDisplay = document.getElementById('wifiRoomCodeDisplay');
-  const roomPanel = document.getElementById('wifiRoomPanel');
-  const roomStatus = document.getElementById('wifiRoomStatus');
-  const playerList = document.getElementById('wifiPlayers');
-  const errorLabel = document.getElementById('wifiError');
-  const readyButton = document.getElementById('wifiReady');
-  const createButton = document.getElementById('wifiCreateRoom');
-  const joinButton = document.getElementById('wifiJoinRoom');
-  const closeButton = document.getElementById('wifiClose');
+  const homeScreen = document.getElementById('multiplayerHomeScreen');
+  const hostScreen = document.getElementById('multiplayerHostScreen');
+  const joinScreen = document.getElementById('multiplayerJoinScreen');
+  const modeSelect = document.getElementById('multiplayerMode');
+  const difficultySelect = document.getElementById('multiplayerDifficulty');
+  const difficultyField = document.getElementById('multiplayerDifficultyField');
+  const customSettingsButton = document.getElementById('multiplayerCustomSettings');
+  const hostProfileSelect = document.getElementById('multiplayerHostProfile');
+  const joinProfileSelect = document.getElementById('multiplayerJoinProfile');
+  const roomCodeInput = document.getElementById('multiplayerRoomCode');
+  const roomCodeDisplay = document.getElementById('multiplayerRoomCodeDisplay');
+  const roomPanel = document.getElementById('multiplayerRoomPanel');
+  const roomStatus = document.getElementById('multiplayerRoomStatus');
+  const playerList = document.getElementById('multiplayerPlayers');
+  const errorLabel = document.getElementById('multiplayerError');
+  const readyButton = document.getElementById('multiplayerReady');
+  const createButton = document.getElementById('multiplayerCreateRoom');
+  const joinButton = document.getElementById('multiplayerJoinRoom');
+  const closeButton = document.getElementById('multiplayerClose');
   const canvas = document.getElementById('gameCanvas');
   let activeLobbyScreen = hostScreen;
-  let customSettingsFromWifi = false;
+  let customSettingsFromMultiplayer = false;
 
   let roomInfo = null;
   let roomActive = false;
@@ -53,7 +53,7 @@ export function initializeNetwork(gameApi) {
     const preferredJoin = joinProfileSelect.value || data.settings?.p1Name;
     populateProfilePicker(hostProfileSelect, profiles, preferredHost);
     populateProfilePicker(joinProfileSelect, profiles, preferredJoin);
-    if (profiles.length === 0) showError('No hay perfiles guardados. Crea un perfil antes de jugar por Wi-Fi.');
+    if (profiles.length === 0) showError('No hay perfiles guardados. Crea un perfil antes de jugar en multijugador.');
   }
 
   function showScreen(screen) {
@@ -130,27 +130,27 @@ export function initializeNetwork(gameApi) {
     pointerY = Math.max(0, Math.min(560, ((clientY - bounds.top) / bounds.height) * 560));
   }
 
-  bindWifiMenuEntry(openLobby);
-  document.getElementById('wifiShowHost').addEventListener('click', () => {
+  bindMultiplayerMenuEntry(openLobby);
+  document.getElementById('multiplayerShowHost').addEventListener('click', () => {
     showScreen(hostScreen);
     showError('');
   });
-  document.getElementById('wifiShowJoin').addEventListener('click', () => {
+  document.getElementById('multiplayerShowJoin').addEventListener('click', () => {
     showScreen(joinScreen);
     showError('');
   });
-  document.getElementById('wifiHostBack').addEventListener('click', () => showScreen(homeScreen));
-  document.getElementById('wifiJoinBack').addEventListener('click', () => showScreen(homeScreen));
+  document.getElementById('multiplayerHostBack').addEventListener('click', () => showScreen(homeScreen));
+  document.getElementById('multiplayerJoinBack').addEventListener('click', () => showScreen(homeScreen));
   modeSelect.addEventListener('change', updateModeOptions);
   updateModeOptions();
   customSettingsButton.addEventListener('click', () => {
-    customSettingsFromWifi = true;
+    customSettingsFromMultiplayer = true;
     overlay.classList.add('hidden');
     gameApi.openCustomMatch();
   });
   document.getElementById('btnCloseCustomMatch').addEventListener('click', () => {
-    if (!customSettingsFromWifi) return;
-    customSettingsFromWifi = false;
+    if (!customSettingsFromMultiplayer) return;
+    customSettingsFromMultiplayer = false;
     overlay.classList.remove('hidden');
   });
 

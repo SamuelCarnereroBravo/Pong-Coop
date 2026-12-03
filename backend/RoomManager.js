@@ -74,7 +74,7 @@ export default class RoomManager {
   }
 
   handleSocketError(socket, error) {
-    console.error('Error al procesar una solicitud de sala Wi-Fi.', error);
+    console.error('Error al procesar una solicitud de sala multijugador.', error);
     this.fail(socket, 'No se pudo completar la solicitud. Comprueba los datos e inténtalo de nuevo.');
   }
 
@@ -103,7 +103,7 @@ export default class RoomManager {
 
   async createRoom(socket, payload = {}) {
     if (this.playerRooms.has(socket.id)) return this.fail(socket, 'Ya estás en una sala.');
-    if (!payload || !['1v1', 'coop', 'custom'].includes(payload.mode)) return this.fail(socket, 'Selecciona un modo Wi-Fi válido.');
+    if (!payload || !['1v1', 'coop', 'custom'].includes(payload.mode)) return this.fail(socket, 'Selecciona un modo multijugador válido.');
     const customMatch = payload.mode === 'custom' ? normalizeCustomMatch(payload.customMatch) : null;
     if (payload.mode === 'custom' && !customMatch) {
       return this.fail(socket, 'Configura los dos jugadores en el modo personalizado o activa el modo espectador.');

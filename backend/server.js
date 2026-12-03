@@ -57,8 +57,8 @@ function getLanAddress() {
   for (const [interfaceName, addresses] of Object.entries(os.networkInterfaces())) {
     for (const entry of addresses || []) {
       if (entry.family !== 'IPv4' || entry.internal || !isPrivateIPv4(entry.address)) continue;
-      const wifiPriority = /wi-?fi|wlan|wireless/i.test(interfaceName) ? 0 : 1;
-      candidates.push({ address: entry.address, priority: wifiPriority });
+      const wirelessPriority = /wi-?fi|wlan|wireless/i.test(interfaceName) ? 0 : 1;
+      candidates.push({ address: entry.address, priority: wirelessPriority });
     }
   }
   candidates.sort((a, b) => a.priority - b.priority);
@@ -223,7 +223,7 @@ httpServer.listen(port, '0.0.0.0', () => {
   console.log('  PONG ARCADE NEON - MULTIJUGADOR EN RED LOCAL');
   console.log(`  URL local: http://${lanAddress}:${listeningPort}`);
   console.log(`  URL del servidor: http://0.0.0.0:${listeningPort}`);
-  console.log('  Abre la URL local desde ambos dispositivos conectados al mismo Wi-Fi.');
+  console.log('  Abre la URL local desde ambos dispositivos conectados a la misma red local.');
   console.log('==========================================================');
 });
 

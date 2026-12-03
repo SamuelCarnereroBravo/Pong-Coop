@@ -743,34 +743,36 @@ test('single-player browser workflows', {
       });
     });
 
-    await t.test('Wi-Fi separa anfitrión y unión y muestra los ajustes adecuados del modo', async () => {
+    await t.test('multijugador separa anfitrión y unión y muestra los ajustes adecuados del modo', async () => {
       await withApp(browser, createGameData(), async (page) => {
-        await page.locator('#btnWifiLobby').click();
-        await page.locator('#wifiHomeScreen').waitFor({ state: 'visible' });
-        await page.locator('#wifiShowHost').click();
-        assert.equal(await page.locator('#wifiHostScreen').isVisible(), true);
-        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), false);
+        assert.equal(await page.locator('#btnMultiplayerLobby').innerText(), 'Multijugador');
+        await page.locator('#btnMultiplayerLobby').click();
+        await page.locator('#multiplayerHomeScreen').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('#multiplayerTitle').innerText(), 'MULTIJUGADOR');
+        await page.locator('#multiplayerShowHost').click();
+        assert.equal(await page.locator('#multiplayerHostScreen').isVisible(), true);
+        assert.equal(await page.locator('#multiplayerDifficultyField').isVisible(), false);
 
-        await page.locator('#wifiMode').selectOption('coop');
-        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), true);
-        await page.locator('#wifiMode').selectOption('custom');
-        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), false);
-        assert.equal(await page.locator('#wifiCustomSettings').isVisible(), true);
-        await page.locator('#wifiCustomSettings').click();
-        await page.locator('#wifiOverlay').waitFor({ state: 'hidden' });
+        await page.locator('#multiplayerMode').selectOption('coop');
+        assert.equal(await page.locator('#multiplayerDifficultyField').isVisible(), true);
+        await page.locator('#multiplayerMode').selectOption('custom');
+        assert.equal(await page.locator('#multiplayerDifficultyField').isVisible(), false);
+        assert.equal(await page.locator('#multiplayerCustomSettings').isVisible(), true);
+        await page.locator('#multiplayerCustomSettings').click();
+        await page.locator('#multiplayerOverlay').waitFor({ state: 'hidden' });
         await page.locator('#customMatchOverlay').waitFor({ state: 'visible' });
         await page.locator('#btnCloseCustomMatch').click();
         await page.locator('#customMatchOverlay').waitFor({ state: 'hidden' });
-        assert.equal(await page.locator('#wifiHostScreen').isVisible(), true);
+        assert.equal(await page.locator('#multiplayerHostScreen').isVisible(), true);
 
-        await page.locator('#wifiHostBack').click();
-        await page.locator('#wifiShowJoin').click();
-        assert.equal(await page.locator('#wifiJoinScreen').isVisible(), true);
-        assert.equal(await page.locator('#wifiHostScreen').isVisible(), false);
+        await page.locator('#multiplayerHostBack').click();
+        await page.locator('#multiplayerShowJoin').click();
+        assert.equal(await page.locator('#multiplayerJoinScreen').isVisible(), true);
+        assert.equal(await page.locator('#multiplayerHostScreen').isVisible(), false);
       });
     });
 
-    await t.test('dos clientes crean, inician y abandonan una partida Wi-Fi en vivo', async () => {
+    await t.test('dos clientes crean, inician y abandonan una partida multijugador en vivo', async () => {
       await withApp(browser, createGameData(), async (hostPage, server) => {
         const joinPage = await hostPage.context().newPage();
         const joinPageErrors = [];
@@ -783,24 +785,24 @@ test('single-player browser workflows', {
             window.PongGameApi?.getProfiles().settings.p1Name === 'ROOKIE'
           );
 
-          await hostPage.locator('#btnWifiLobby').click();
-          await hostPage.locator('#wifiShowHost').click();
-          await hostPage.locator('#wifiCreateRoom').click();
-          await hostPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
-          const roomCode = await hostPage.locator('#wifiRoomCodeDisplay').innerText();
+          await hostPage.locator('#btnMultiplayerLobby').click();
+          await hostPage.locator('#multiplayerShowHost').click();
+          await hostPage.locator('#multiplayerCreateRoom').click();
+          await hostPage.locator('#multiplayerRoomPanel').waitFor({ state: 'visible' });
+          const roomCode = await hostPage.locator('#multiplayerRoomCodeDisplay').innerText();
 
-          await joinPage.locator('#btnWifiLobby').click();
-          await joinPage.locator('#wifiShowJoin').click();
-          await joinPage.locator('#wifiRoomCode').fill('INVALID');
-          await joinPage.locator('#wifiJoinRoom').click();
+          await joinPage.locator('#btnMultiplayerLobby').click();
+          await joinPage.locator('#multiplayerShowJoin').click();
+          await joinPage.locator('#multiplayerRoomCode').fill('INVALID');
+          await joinPage.locator('#multiplayerJoinRoom').click();
           await joinPage.waitForFunction(() =>
-            document.querySelector('#wifiError').textContent.includes('no existe')
+            document.querySelector('#multiplayerError').textContent.includes('no existe')
           );
 
-          await joinPage.locator('#wifiJoinProfile').selectOption('VETERAN');
-          await joinPage.locator('#wifiRoomCode').fill(roomCode);
-          await joinPage.locator('#wifiJoinRoom').click();
-          await joinPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
+          await joinPage.locator('#multiplayerJoinProfile').selectOption('VETERAN');
+          await joinPage.locator('#multiplayerRoomCode').fill(roomCode);
+          await joinPage.locator('#multiplayerJoinRoom').click();
+          await joinPage.locator('#multiplayerRoomPanel').waitFor({ state: 'visible' });
 
           await hostPage.evaluate(() => {
             window.__testNetworkSnapshots = [];
@@ -813,8 +815,8 @@ test('single-player browser workflows', {
             });
           });
 
-          await hostPage.locator('#wifiReady').click();
-          await joinPage.locator('#wifiReady').click();
+          await hostPage.locator('#multiplayerReady').click();
+          await joinPage.locator('#multiplayerReady').click();
           await Promise.all([
             hostPage.waitForFunction(() => window.PongGameApi.isNetworkControlled()),
             joinPage.waitForFunction(() => window.PongGameApi.isNetworkControlled())
@@ -837,11 +839,11 @@ test('single-player browser workflows', {
             window.__testRoomClosed.includes('conexión')
           );
 
-          await hostPage.locator('#btnWifiLobby').click();
-          await hostPage.locator('#wifiShowHost').click();
-          await hostPage.locator('#wifiCreateRoom').click();
-          await hostPage.locator('#wifiRoomPanel').waitFor({ state: 'visible' });
-          assert.notEqual(await hostPage.locator('#wifiRoomCodeDisplay').innerText(), roomCode);
+          await hostPage.locator('#btnMultiplayerLobby').click();
+          await hostPage.locator('#multiplayerShowHost').click();
+          await hostPage.locator('#multiplayerCreateRoom').click();
+          await hostPage.locator('#multiplayerRoomPanel').waitFor({ state: 'visible' });
+          assert.notEqual(await hostPage.locator('#multiplayerRoomCodeDisplay').innerText(), roomCode);
           assert.deepEqual(joinPageErrors, []);
         } finally {
           await joinPage.close();

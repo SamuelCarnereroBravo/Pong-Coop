@@ -196,7 +196,7 @@
           </div>
 
           <button id="btnStartGame" type="button" class="primary-cta">JUGAR PARTIDA</button>
-          <button id="btnWifiLobby" type="button" class="tool-btn wifi-menu-entry">Multijugador Wi-Fi (Online Local)</button>
+          <button id="btnMultiplayerLobby" type="button" class="tool-btn multiplayer-menu-entry">Multijugador</button>
 
           <!-- MODO DEBUG DEL MENÚ (Shift + M) -->
           <div id="menuDebugBox" class="menu-debug-box hidden">
@@ -495,53 +495,53 @@
       </section>
 
 
-      <section id="wifiOverlay" class="overlay hidden" aria-labelledby="wifiTitle">
-        <div class="menu-card wifi-card">
-          <h2 id="wifiTitle" class="overlay-heading">MULTIJUGADOR WI-FI</h2>
-          <div id="wifiHomeScreen" class="wifi-screen">
-            <p class="wifi-description">Conecta dos dispositivos en la misma red local. Elige si quieres crear una sala o unirte a una.</p>
-            <button id="wifiShowHost" type="button" class="primary-cta">Crear una sala</button>
-            <button id="wifiShowJoin" type="button" class="secondary-cta">Unirse a una sala</button>
+      <section id="multiplayerOverlay" class="overlay hidden" aria-labelledby="multiplayerTitle">
+        <div class="menu-card multiplayer-card">
+          <h2 id="multiplayerTitle" class="overlay-heading">MULTIJUGADOR</h2>
+          <div id="multiplayerHomeScreen" class="multiplayer-screen">
+            <p class="multiplayer-description">Conecta dos dispositivos en la misma red local. Elige si quieres crear una sala o unirte a una.</p>
+            <button id="multiplayerShowHost" type="button" class="primary-cta">Crear una sala</button>
+            <button id="multiplayerShowJoin" type="button" class="secondary-cta">Unirse a una sala</button>
           </div>
-          <div id="wifiHostScreen" class="wifi-screen hidden">
-            <button id="wifiHostBack" type="button" class="secondary-cta wifi-back-button">Volver</button>
-            <h3 class="wifi-screen-title">Crear una sala</h3>
-            <label class="wifi-label" for="wifiMode">Modo</label>
-            <select id="wifiMode" class="wifi-select">
+          <div id="multiplayerHostScreen" class="multiplayer-screen hidden">
+            <button id="multiplayerHostBack" type="button" class="secondary-cta multiplayer-back-button">Volver</button>
+            <h3 class="multiplayer-screen-title">Crear una sala</h3>
+            <label class="multiplayer-label" for="multiplayerMode">Modo</label>
+            <select id="multiplayerMode" class="multiplayer-select">
               <option value="1v1">1 vs 1</option>
               <option value="coop">2 vs IA Coop</option>
               <option value="custom">Personalizado</option>
             </select>
-            <div id="wifiDifficultyField">
-              <label class="wifi-label" for="wifiDifficulty">Dificultad de la IA</label>
-              <select id="wifiDifficulty" class="wifi-select">
+            <div id="multiplayerDifficultyField">
+              <label class="multiplayer-label" for="multiplayerDifficulty">Dificultad de la IA</label>
+              <select id="multiplayerDifficulty" class="multiplayer-select">
                 <option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option>
               </select>
             </div>
-            <button id="wifiCustomSettings" type="button" class="secondary-cta hidden">Configurar modo personalizado</button>
-            <label class="wifi-label" for="wifiHostProfile">Perfil guardado</label>
-            <select id="wifiHostProfile" class="wifi-select"></select>
-            <button id="wifiCreateRoom" type="button" class="primary-cta wifi-action-button">Crear sala</button>
+            <button id="multiplayerCustomSettings" type="button" class="secondary-cta hidden">Configurar modo personalizado</button>
+            <label class="multiplayer-label" for="multiplayerHostProfile">Perfil guardado</label>
+            <select id="multiplayerHostProfile" class="multiplayer-select"></select>
+            <button id="multiplayerCreateRoom" type="button" class="primary-cta multiplayer-action-button">Crear sala</button>
           </div>
-          <div id="wifiJoinScreen" class="wifi-screen hidden">
-            <button id="wifiJoinBack" type="button" class="secondary-cta wifi-back-button">Volver</button>
-            <h3 class="wifi-screen-title">Unirse a una sala</h3>
-            <label class="wifi-label" for="wifiJoinProfile">Perfil guardado</label>
-            <select id="wifiJoinProfile" class="wifi-select"></select>
-            <label class="wifi-label" for="wifiRoomCode">Código de sala</label>
-            <div class="wifi-join-row">
-              <input id="wifiRoomCode" class="player-name-input" maxlength="6" placeholder="Código" aria-label="Código de sala">
-              <button id="wifiJoinRoom" type="button" class="secondary-cta">Unirse</button>
+          <div id="multiplayerJoinScreen" class="multiplayer-screen hidden">
+            <button id="multiplayerJoinBack" type="button" class="secondary-cta multiplayer-back-button">Volver</button>
+            <h3 class="multiplayer-screen-title">Unirse a una sala</h3>
+            <label class="multiplayer-label" for="multiplayerJoinProfile">Perfil guardado</label>
+            <select id="multiplayerJoinProfile" class="multiplayer-select"></select>
+            <label class="multiplayer-label" for="multiplayerRoomCode">Código de sala</label>
+            <div class="multiplayer-join-row">
+              <input id="multiplayerRoomCode" class="player-name-input" maxlength="6" placeholder="Código" aria-label="Código de sala">
+              <button id="multiplayerJoinRoom" type="button" class="secondary-cta">Unirse</button>
             </div>
           </div>
-          <div id="wifiRoomPanel" class="wifi-room-panel hidden">
-            <p id="wifiRoomStatus" class="wifi-room-status">Esperando al segundo jugador...</p>
-            <p class="wifi-room-code-label">Codigo de sala</p><strong id="wifiRoomCodeDisplay" class="wifi-room-code"></strong>
-            <div id="wifiPlayers" class="wifi-players"></div>
-            <button id="wifiReady" type="button" class="primary-cta">MARCAR COMO LISTO</button>
+          <div id="multiplayerRoomPanel" class="multiplayer-room-panel hidden">
+            <p id="multiplayerRoomStatus" class="multiplayer-room-status">Esperando al segundo jugador...</p>
+            <p class="multiplayer-room-code-label">Codigo de sala</p><strong id="multiplayerRoomCodeDisplay" class="multiplayer-room-code"></strong>
+            <div id="multiplayerPlayers" class="multiplayer-players"></div>
+            <button id="multiplayerReady" type="button" class="primary-cta">MARCAR COMO LISTO</button>
           </div>
-          <p id="wifiError" class="wifi-error" role="status"></p>
-          <button id="wifiClose" type="button" class="secondary-cta">Volver</button>
+          <p id="multiplayerError" class="multiplayer-error" role="status"></p>
+          <button id="multiplayerClose" type="button" class="secondary-cta">Volver</button>
         </div>
       </section>
 

@@ -2,6 +2,8 @@
 
 ## 2026-12-04
 
+- Se alinearon los identificadores internos de la función multijugador en HTML, CSS, JavaScript y pruebas con su denominación actual. Verificación: `npm test` (57 pruebas aprobadas) y `npm run build` correctos.
+- Se cambió a **Multijugador** el nombre visible de las salas en red local y se actualizaron los mensajes y la documentación. Verificación: `npm test` (57 pruebas aprobadas) y `npm run build` correctos.
 - Se añadió la pestaña **Sonidos** a Configuración, con preferencias por jugador para los sonidos de gol y victoria y botones para escuchar sus vistas previas. Por ahora solo está disponible el sonido por defecto; las preferencias se guardan en cada perfil. Se actualizó la guía del jugador y se verificó con 57 pruebas aprobadas y el build correcto.
 
 ## 2026-12-03
@@ -14,7 +16,7 @@
 - Se sustituyeron las ilustraciones aproximadas por previews en canvas que usan el mismo `drawPaddle` que la batalla, tanto en el menú como en los selectores y la vista de Configuración. Esto restaura también la skin de LURK sin depender de elementos CSS superpuestos. Verificación: build correcto y 12 pruebas de navegador aprobadas, incluidas comparaciones del dibujo con la pala en batalla.
 - Se corrigió la preview de la skin ROGER en Configuración y en la miniatura del menú: ahora reproduce sus emisores exteriores, núcleos gemelos y acentos de color. Verificación: build correcto y 12 pruebas de navegador aprobadas.
 - Se afinó la preview de ROGER/ROGY para mostrar una sola pala de ROGER y se añadieron los picos laterales de LURK a las previews de Configuración y del menú principal.
-- Se documentaron en la guía del jugador la configuración de perfiles y aspectos, las opciones disponibles actualmente y el uso de los aspectos del anfitrión en Wi-Fi.
+- Se documentaron en la guía del jugador la configuración de perfiles y aspectos, las opciones disponibles actualmente y el uso de los aspectos del anfitrión en partidas multijugador.
 - Se corrigió la preview de ROGER para reflejar sus emisores y núcleos gemelos, y se añadió junto a ella la variante visual de ROGY. La miniatura junto al nombre de cada jugador conserva el tamaño actual y representa el color y la skin equipados. El color del borde de la arena ahora se elige con opciones desbloqueables; por ahora solo está disponible el cian clásico y los valores personalizados antiguos vuelven a ese valor. Verificación: build correcto y 44 pruebas aprobadas.
 
 ## 2026-12-02
