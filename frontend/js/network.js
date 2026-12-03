@@ -65,8 +65,7 @@ export function initializeNetwork(gameApi) {
   }
 
   function updateModeOptions() {
-    const oneVsOne = modeSelect.value === '1v1';
-    difficultyField.classList.toggle('hidden', oneVsOne);
+    difficultyField.classList.toggle('hidden', modeSelect.value !== 'coop');
     customSettingsButton.classList.toggle('hidden', modeSelect.value !== 'custom');
   }
 

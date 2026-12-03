@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- En Wi‑Fi, la dificultad de IA ahora se oculta tanto en 1 vs 1 como en el modo personalizado; solo aparece en 2 vs IA Coop. Verificación: build correcto y 13 pruebas de navegador aprobadas.
 - Se renovó el flujo Wi‑Fi: ahora las opciones muestran «1 vs 1», «2 vs IA Coop» y «Personalizado»; la dificultad solo se oculta en 1 vs 1. Crear y unirse a una sala tienen pantallas separadas. El modo personalizado reutiliza los ajustes del modo individual, incluidos equipos, IA, jefes y espectadores, y guarda sus estadísticas online. Verificación: build correcto y 49 pruebas aprobadas.
 - Se sustituyeron las ilustraciones aproximadas por previews en canvas que usan el mismo `drawPaddle` que la batalla, tanto en el menú como en los selectores y la vista de Configuración. Esto restaura también la skin de LURK sin depender de elementos CSS superpuestos. Verificación: build correcto y 12 pruebas de navegador aprobadas, incluidas comparaciones del dibujo con la pala en batalla.
 - Se corrigió la preview de la skin ROGER en Configuración y en la miniatura del menú: ahora reproduce sus emisores exteriores, núcleos gemelos y acentos de color. Verificación: build correcto y 12 pruebas de navegador aprobadas.

@@ -693,6 +693,7 @@ test('single-player browser workflows', {
         await page.locator('#wifiMode').selectOption('coop');
         assert.equal(await page.locator('#wifiDifficultyField').isVisible(), true);
         await page.locator('#wifiMode').selectOption('custom');
+        assert.equal(await page.locator('#wifiDifficultyField').isVisible(), false);
         assert.equal(await page.locator('#wifiCustomSettings').isVisible(), true);
         await page.locator('#wifiCustomSettings').click();
         await page.locator('#wifiOverlay').waitFor({ state: 'hidden' });
