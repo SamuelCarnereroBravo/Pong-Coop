@@ -2,6 +2,7 @@ import {
   AI_FIXED_COLOR,
   AI_PROFILES,
   BALL_BASE_SPEED,
+  HUMAN_PADDLE_SPEED,
   LURK_BOSS_COLOR,
   LURK_PADDLE_HEIGHT,
   LURK_PADDLE_WIDTH,
@@ -19,11 +20,6 @@ import {
   SERVE_DELAY_SECONDS
 } from '../shared/game/constants.js';
 import { clampPaddleY, getPaddleBounce } from '../shared/game/physics.js';
-
-const HUMAN_MAX_SPEED = 860;
-const HUMAN_ACCEL = 5400;
-const HUMAN_TURN_ACCEL = 9000;
-const HUMAN_FRICTION = 6200;
 
 function makePaddle({
   id, team, control, name, x, height, color, y, width = 14, aiDiff,
@@ -262,17 +258,10 @@ export default class GameEngine {
         paddle.vy = 0;
         paddle.y = input.y - paddle.height / 2;
       } else if (input.direction) {
-        const reversing = paddle.vy !== 0 && Math.sign(paddle.vy) !== input.direction;
-        paddle.vy += input.direction * (reversing ? HUMAN_TURN_ACCEL : HUMAN_ACCEL) * dt;
-        paddle.vy = Math.max(-HUMAN_MAX_SPEED, Math.min(HUMAN_MAX_SPEED, paddle.vy));
+        paddle.vy = input.direction * HUMAN_PADDLE_SPEED;
         paddle.y += paddle.vy * dt;
-      } else if (paddle.vy !== 0) {
-        const deceleration = HUMAN_FRICTION * dt;
-        if (Math.abs(paddle.vy) <= deceleration) paddle.vy = 0;
-        else {
-          paddle.vy -= Math.sign(paddle.vy) * deceleration;
-          paddle.y += paddle.vy * dt;
-        }
+      } else {
+        paddle.vy = 0;
       }
       paddle.y = clampPaddleY(paddle.y, paddle.height);
     });

@@ -282,6 +282,22 @@ test('single-player browser workflows', {
           return current && current.y > startY + 3;
         }, beforeKeyMove.y);
 
+        const afterKeyRelease = await getPaddle(page, p1Paddle);
+        await page.waitForTimeout(100);
+        const afterReleaseWait = await getPaddle(page, p1Paddle);
+        assert.ok(Math.abs(afterReleaseWait.y - afterKeyRelease.y) < 1,
+          'soltar la tecla debe detener la pala de inmediato');
+
+        const beforeOppositeKeys = afterReleaseWait.y;
+        await page.keyboard.down('s');
+        await page.keyboard.down('w');
+        await page.waitForTimeout(100);
+        const afterOppositeKeys = await getPaddle(page, p1Paddle);
+        assert.ok(Math.abs(afterOppositeKeys.y - beforeOppositeKeys) < 1,
+          `mantener arriba y abajo debe cancelar el movimiento (${beforeOppositeKeys} -> ${afterOppositeKeys.y})`);
+        await page.keyboard.up('s');
+        await page.keyboard.up('w');
+
         const canvasRect = await page.locator('#gameCanvas').evaluate((canvas) => {
           const { x, y, width, height } = canvas.getBoundingClientRect();
           return { x, y, width, height };

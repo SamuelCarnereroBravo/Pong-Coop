@@ -2,6 +2,8 @@
 
 ## 2026-12-04
 
+- Se aumentó ligeramente la velocidad de las palas controladas por teclado, de 480 a 540 px/s, para facilitar alcanzar bolas rápidas sin perder el control manual. Verificación: 58 pruebas aprobadas y build correcto.
+- Se hizo más directo y controlable el movimiento de las palas con teclado: velocidad moderada constante, parada inmediata al soltar y cancelación al pulsar direcciones opuestas, tanto en partidas locales como online. Se añadieron pruebas de movimiento y teclas opuestas. Verificación: 58 pruebas aprobadas y build correcto.
 - Se alinearon los identificadores internos de la función multijugador en HTML, CSS, JavaScript y pruebas con su denominación actual. Verificación: `npm test` (57 pruebas aprobadas) y `npm run build` correctos.
 - Se cambió a **Multijugador** el nombre visible de las salas en red local y se actualizaron los mensajes y la documentación. Verificación: `npm test` (57 pruebas aprobadas) y `npm run build` correctos.
 - Se añadió la pestaña **Sonidos** a Configuración, con preferencias por jugador para los sonidos de gol y victoria y botones para escuchar sus vistas previas. Por ahora solo está disponible el sonido por defecto; las preferencias se guardan en cada perfil. Se actualizó la guía del jugador y se verificó con 57 pruebas aprobadas y el build correcto.

@@ -4,7 +4,6 @@ export function bindGameInputEvents({
   canvas,
   keysPressed,
   pointerControl,
-  directions,
   getGameState,
   getDebugMode,
   getActivePaddles,
@@ -71,19 +70,6 @@ export function bindGameInputEvents({
       event.preventDefault();
     }
 
-    if (!event.repeat) {
-      if (event.code === 'KeyW') directions.p1 = -1;
-      if (event.code === 'KeyS') directions.p1 = 1;
-      if (event.code === 'ArrowUp') {
-        directions.p2 = -1;
-        if (!activePaddles.some((paddle) => paddle.control === 'p2')) directions.p1 = -1;
-      }
-      if (event.code === 'ArrowDown') {
-        directions.p2 = 1;
-        if (!activePaddles.some((paddle) => paddle.control === 'p2')) directions.p1 = 1;
-      }
-    }
-
     keysPressed[event.code] = true;
   });
 
@@ -95,8 +81,6 @@ export function bindGameInputEvents({
     Object.keys(keysPressed).forEach((key) => {
       keysPressed[key] = false;
     });
-    directions.p1 = 0;
-    directions.p2 = 0;
   });
 
   const handlePointerPosition = (clientY) => {

@@ -254,7 +254,6 @@ import {
       };
 
       const keysPressed = {};
-      const inputDirections = { p1: 0, p2: 0 };
       const pointerControl = {
         leftActive: false,
         leftTargetY: LOGICAL_HEIGHT / 2,
@@ -775,42 +774,29 @@ import {
           if (p.control === 'p1') {
             const up = Boolean(keysPressed['KeyW'] || (!hasP2 && keysPressed['ArrowUp']));
             const down = Boolean(keysPressed['KeyS'] || (!hasP2 && keysPressed['ArrowDown']));
-            if (up && down) moveDir = inputDirections.p1 || -1;
-            else if (up) moveDir = -1;
-            else if (down) moveDir = 1;
+            moveDir = up === down ? 0 : (up ? -1 : 1);
 
-            if (moveDir !== 0) {
+            if (up || down) {
               pointerControl.leftActive = false;
             }
           } else if (p.control === 'p2') {
             const up = Boolean(keysPressed['ArrowUp']);
             const down = Boolean(keysPressed['ArrowDown']);
-            if (up && down) moveDir = inputDirections.p2 || -1;
-            else if (up) moveDir = -1;
-            else if (down) moveDir = 1;
+            moveDir = up === down ? 0 : (up ? -1 : 1);
 
-            if (moveDir !== 0) {
+            if (up || down) {
               pointerControl.rightActive = false;
             }
           }
 
           if (moveDir !== 0) {
-            const reversing = p.vy !== 0 && Math.sign(p.vy) !== moveDir;
-            const currentAccel = reversing ? TURN_ACCEL : ACCEL;
-            p.vy += moveDir * currentAccel * dt;
-            p.vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, p.vy));
+            p.vy = moveDir * HUMAN_PADDLE_SPEED;
             p.y += p.vy * dt;
           } else if (allowMouseControl && p.control === 'p1' && pointerControl.leftActive) {
             p.vy = 0;
             p.y = pointerControl.leftTargetY - p.height / 2;
-          } else if (p.vy !== 0) {
-            const decel = FRICTION * dt;
-            if (Math.abs(p.vy) <= decel) {
-              p.vy = 0;
-            } else {
-              p.vy -= Math.sign(p.vy) * decel;
-              p.y += p.vy * dt;
-            }
+          } else {
+            p.vy = 0;
           }
 
           if (p.y <= 8) {
@@ -1121,7 +1107,6 @@ import {
           canvas,
           keysPressed,
           pointerControl,
-          directions: inputDirections,
           getGameState: () => gameState,
           getDebugMode: () => debugMode,
           getActivePaddles: () => activePaddles,

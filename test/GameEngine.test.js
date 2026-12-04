@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameEngine from '../backend/GameEngine.js';
 import { clampPaddleY, getPaddleBounce } from '../shared/game/physics.js';
+import { HUMAN_PADDLE_SPEED } from '../shared/game/constants.js';
 
 const players = [
   { name: 'XERTUS', color: '#00f3ff', lurkSkin: true },
@@ -27,6 +28,28 @@ test('coop paddles retain the difficulty height and server-applied movement', ()
   game.tick(1 / 60);
   assert.ok(game.paddles[0].y < initialY);
   assert.equal(game.paddles[2].height, 128);
+});
+
+test('human paddle moves at a controlled speed and stops immediately without input', () => {
+  const game = new GameEngine({ mode: '1v1', difficulty: 'normal', players, onFinish() {} });
+  game.serveDelayTimer = 0;
+  const paddle = game.paddles[0];
+  const initialY = paddle.y;
+
+  game.setInput(0, { direction: 1, y: null });
+  game.tick(0.1);
+  assert.equal(paddle.y, initialY + HUMAN_PADDLE_SPEED * 0.1);
+  assert.equal(paddle.vy, HUMAN_PADDLE_SPEED);
+
+  game.setInput(0, { direction: 0, y: null });
+  game.tick(0.1);
+  assert.equal(paddle.y, initialY + HUMAN_PADDLE_SPEED * 0.1);
+  assert.equal(paddle.vy, 0);
+
+  game.setInput(0, { direction: -1, y: null });
+  game.tick(0.1);
+  assert.equal(paddle.y, initialY);
+  assert.equal(paddle.vy, -HUMAN_PADDLE_SPEED);
 });
 
 test('custom online paddles use the configured teams and route each network input to its player', () => {

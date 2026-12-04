@@ -1,7 +1,7 @@
 {
   "settings": {
     "mode": "1p",
-    "difficulty": "easy",
+    "difficulty": "impossible",
     "p1Name": "XERTUS",
     "p2Name": "MONST",
     "p1Color": "#00f3ff",
@@ -72,11 +72,11 @@
             "bestRally": 0
           },
           "impossible": {
-            "played": 24,
+            "played": 26,
             "wins": 6,
-            "losses": 18,
+            "losses": 20,
             "goalsFor": 6,
-            "goalsAgainst": 56,
+            "goalsAgainst": 62,
             "bestRally": 55
           },
           "roger": {
